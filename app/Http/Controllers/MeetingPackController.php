@@ -61,7 +61,7 @@ class MeetingPackController extends Controller
 
         return redirect()
             ->route('admin.meeting-packs.index')
-            ->with('success', '面談パックを登録しました。');
+            ->with('success', '面談パックを作成しました。');
     }
 
     public function show(MeetingPack $plan, ShowAction $action): View
