@@ -35,7 +35,7 @@ class StoreTest extends TestCase
             ->post(route('admin.meeting-packs.store'), $this->payload());
 
         $response->assertRedirect(route('admin.meeting-packs.index'));
-        $response->assertSessionHas('success', '面談パックを登録しました。');
+        $response->assertSessionHas('success', '面談パックを作成しました。');
 
         $this->assertDatabaseHas('meeting_packs', [
             'name' => '新規面談パック',

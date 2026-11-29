@@ -57,7 +57,7 @@ class DestroyTest extends TestCase
             ->delete(route('admin.meeting-packs.destroy', $plan));
 
         $response->assertRedirect(route('admin.meeting-packs.show', $plan));
-        $response->assertSessionHas('error', '公開中の面談パックは削除できません。');
+        $response->assertSessionHas('error', '公開中の面談パックは削除できません。先に下書きに戻すか、アーカイブしてください。');
 
         $this->assertDatabaseHas('meeting_packs', [
             'id' => $plan->id,
