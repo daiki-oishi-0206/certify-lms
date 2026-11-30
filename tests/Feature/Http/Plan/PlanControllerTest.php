@@ -29,7 +29,7 @@ class PlanControllerTest extends TestCase
         $plan = Plan::query()->firstOrFail();
 
         $response->assertRedirect(route('admin.plans.show', $plan));
-        $response->assertSessionHas('success', 'プランを登録しました。');
+        $response->assertSessionHas('success', 'プランを作成しました。');
 
         $this->assertDatabaseHas('plans', [
             'id' => $plan->id,
