@@ -11,6 +11,7 @@ use App\UseCases\Notification\MarkAsReadAction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class NotificationController extends Controller
@@ -31,25 +32,37 @@ class NotificationController extends Controller
         ]);
     }
 
+    public function show(DatabaseNotification $notification): View
+    {
+        $this->authorize('view', $notification);
+
+        return view('notifications.show', [
+            'notification' => $notification,
+        ]);
+    }
+
     public function markAsRead(
         DatabaseNotification $notification,
         MarkAsReadAction $action,
     ): RedirectResponse {
         $this->authorize('markAsRead', $notification);
 
-        // 遷移先URLを取得
         $url = $notification->data['action_url'] ?? null;
 
-        // 通知を既読にする
         $action($notification);
 
-        // アプリ内の遷移先があれば移動
-        if ($url && str_starts_with($url, url('/'))) {
-            return redirect($url);
+        // アプリ内のURLであることを確認してから遷移する
+        if (
+            is_string($url)
+            && filter_var($url, FILTER_VALIDATE_URL)
+            && parse_url($url, PHP_URL_HOST) === parse_url(config('app.url'), PHP_URL_HOST)
+        ) {
+            return redirect()->to($url);
         }
 
-        // 遷移先がなければ通知詳細画面へ
-        return redirect()->route('notifications.show', $notification);
+        return redirect()->route('notifications.show', [
+            'notification' => $notification,
+        ]);
     }
 
     public function markAllAsRead(
