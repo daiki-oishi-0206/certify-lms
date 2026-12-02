@@ -64,11 +64,13 @@ class NotificationSeeder extends Seeder
             ? User::find($passedEnrollment->user_id)
             : null;
 
-        $notifications = [];
+        /*
+         * student用の通知パターン
+         */
+        $studentNotifications = [];
 
         if ($chatRoom) {
-            $notifications[] = [
-                'user' => $student,
+            $studentNotifications[] = [
                 'type' => NotificationType::ChatMessageReceived,
                 'title' => 'チャットに新着メッセージがあります',
                 'message' => 'コーチからメッセージが届きました。',
@@ -77,8 +79,7 @@ class NotificationSeeder extends Seeder
         }
 
         if ($qaThread) {
-            $notifications[] = [
-                'user' => $student,
+            $studentNotifications[] = [
                 'type' => NotificationType::QaReplyReceived,
                 'title' => '質問に返信がありました',
                 'message' => '投稿した質問にコーチから返信がありました。',
@@ -87,8 +88,28 @@ class NotificationSeeder extends Seeder
         }
 
         if ($meeting) {
-            $notifications[] = [
-                'user' => $coach,
+            $studentNotifications[] = [
+                'type' => NotificationType::MeetingReserved,
+                'title' => '面談予約が完了しました',
+                'message' => '面談の予約が完了しました。',
+                'url' => route('meetings.show', $meeting->id),
+            ];
+        }
+
+        // 通知詳細画面への遷移確認用
+        $studentNotifications[] = [
+            'type' => NotificationType::ChatMessageReceived,
+            'title' => '通知詳細画面の確認用通知',
+            'message' => '遷移先の業務画面が設定されていない通知です。',
+        ];
+
+        /*
+         * coach用の通知パターン
+         */
+        $coachNotifications = [];
+
+        if ($meeting) {
+            $coachNotifications[] = [
                 'type' => NotificationType::MeetingReserved,
                 'title' => '面談が予約されました',
                 'message' => '受講生から面談予約が入りました。',
@@ -96,51 +117,81 @@ class NotificationSeeder extends Seeder
             ];
         }
 
+        $coachNotifications[] = [
+            'type' => NotificationType::QaReplyReceived,
+            'title' => '質問に返信がありました',
+            'message' => '担当受講生から質問への返信がありました。',
+        ];
+
+        // student・coachそれぞれ30件作成
+        $this->createNotifications($student, $studentNotifications, 30);
+        $this->createNotifications($coach, $coachNotifications, 30);
+
+        /*
+         * 別アカウント用の個別通知
+         */
+
+        // 面談キャンセル通知
         if ($canceledMeeting) {
             $canceledStudent = User::find($canceledMeeting->student_id);
 
-            if ($canceledStudent) {
-                $notifications[] = [
-                    'user' => $canceledStudent,
+            if ($canceledStudent && $canceledStudent->id !== $student->id) {
+                $this->createNotifications($canceledStudent, [[
                     'type' => NotificationType::MeetingCanceled,
                     'title' => '面談がキャンセルされました',
                     'message' => '予約されていた面談がキャンセルされました。',
                     'url' => route('meetings.show', $canceledMeeting->id),
-                ];
+                ]]);
             }
         }
 
-        if ($passedEnrollment && $passedStudent) {
-            $notifications[] = [
-                'user' => $passedStudent,
+        // 修了承認通知
+        if ($passedEnrollment && $passedStudent && $passedStudent->id !== $student->id) {
+            $this->createNotifications($passedStudent, [[
                 'type' => NotificationType::CompletionApproved,
                 'title' => '修了が承認されました',
                 'message' => '受講が修了しました。',
                 'url' => route('enrollments.show', $passedEnrollment->id),
-            ];
+            ]]);
         }
+    }
 
+    /**
+     * 指定ユーザーに通知を作成する
+     */
+    private function createNotifications(
+        User $user,
+        array $notifications,
+        int $count = 1,
+    ): void {
         if (empty($notifications)) {
             return;
         }
 
-        // 一覧・ページネーション確認用に30件作成
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < $count; $i++) {
             $notification = $notifications[$i % count($notifications)];
+
+            $data = [
+                'title' => $notification['title'],
+                'message' => $notification['message'],
+                'body' => $notification['message'],
+                'notification_type' => $notification['type']->value,
+                'seeded' => true,
+            ];
+
+            if (isset($notification['url'])) {
+                $data['action_url'] = $notification['url'];
+            }
 
             DB::table('notifications')->insert([
                 'id' => (string) Str::uuid(),
                 'type' => $notification['type']->value,
                 'notifiable_type' => User::class,
-                'notifiable_id' => $notification['user']->id,
-                'data' => json_encode([
-                    'title' => $notification['title'],
-                    'message' => $notification['message'],
-                    'body' => $notification['message'],
-                    'notification_type' => $notification['type']->value,
-                    'action_url' => $notification['url'],
-                    'seeded' => true,
-                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'notifiable_id' => $user->id,
+                'data' => json_encode(
+                    $data,
+                    JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+                ),
                 'read_at' => $i % 3 === 0 ? now() : null,
                 'created_at' => now()->subMinutes($i * 10),
                 'updated_at' => now(),

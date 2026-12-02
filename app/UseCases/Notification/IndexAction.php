@@ -17,7 +17,7 @@ final class IndexAction
                 fn($query) => $query->whereNull('read_at'),
             )
             ->latest()
-            ->paginate(10)
+            ->paginate(20)
             ->withQueryString();
     }
 }
