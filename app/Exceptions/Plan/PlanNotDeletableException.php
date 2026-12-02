@@ -11,8 +11,17 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 final class PlanNotDeletableException extends ConflictHttpException
 {
-    public function __construct(?\Throwable $previous = null)
+    public static function forNotDraft(): self
     {
-        parent::__construct('下書き状態かつ受講生・プラン履歴に紐づいていないプランのみ削除できます。', $previous);
+        return new self(
+            '下書き状態のプランのみ削除できます。先に下書きに戻すか、アーカイブを利用してください。'
+        );
+    }
+
+    public static function forHasUsers(): self
+    {
+        return new self(
+            'このプランは受講者が紐づいているため削除できません。'
+        );
     }
 }

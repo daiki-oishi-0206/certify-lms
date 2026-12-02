@@ -64,7 +64,7 @@ class PlanController extends Controller
 
         return redirect()
             ->route('admin.plans.show', $plan)
-            ->with('success', 'プランを登録しました。');
+            ->with('success', 'プランを作成しました。');
     }
 
     public function edit(Plan $plan): View
@@ -82,7 +82,7 @@ class PlanController extends Controller
 
         return redirect()
             ->route('admin.plans.show', $plan)
-            ->with('success', 'プランを作成しました。');
+            ->with('success', 'プランを更新しました。');
     }
 
     public function destroy(Plan $plan, DestroyAction $action): RedirectResponse

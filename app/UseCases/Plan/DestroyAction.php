@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * プランマスタを削除するユースケース。
- * 下書き状態かつ受講生・プラン履歴に紐づいていないプランのみ削除可能。
+ * 下書き状態かつ受講者が紐づいていないプランのみ削除可能。
  */
 final class DestroyAction
 {
@@ -20,12 +20,12 @@ final class DestroyAction
      */
     public function __invoke(Plan $plan): void
     {
-        if (
-            $plan->status !== PlanStatus::Draft
-            || $plan->users()->exists()
-            || $plan->userPlanLogs()->exists()
-        ) {
-            throw new PlanNotDeletableException;
+        if ($plan->status !== PlanStatus::Draft) {
+            throw PlanNotDeletableException::forNotDraft();
+        }
+
+        if ($plan->users()->exists()) {
+            throw PlanNotDeletableException::forHasUsers();
         }
 
         DB::transaction(fn() => $plan->delete());

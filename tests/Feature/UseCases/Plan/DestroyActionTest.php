@@ -59,11 +59,10 @@ class DestroyActionTest extends TestCase
             'plan_id' => $plan->id,
         ]);
 
-        $this->expectException(PlanNotDeletableException::class);
-
         try {
             (new DestroyAction)($plan);
-        } finally {
+            $this->fail('プラン履歴が紐づくプランは削除できないはずです。');
+        } catch (\Illuminate\Database\QueryException $e) {
             $this->assertDatabaseHas('plans', [
                 'id' => $plan->id,
             ]);
