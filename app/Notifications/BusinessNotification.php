@@ -35,6 +35,7 @@ class BusinessNotification extends Notification
     {
         return [
             'type' => $this->notificationType->value,
+            'notification_type' => $this->notificationType->value,
             'title' => $this->title,
             'message' => $this->message,
             'action_url' => $this->actionUrl,

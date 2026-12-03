@@ -6,6 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\EnrollmentStatus;
 use App\Enums\MeetingStatus;
+use App\Enums\NotificationType;
+use App\Enums\UserStatus;
+use App\Notifications\BusinessNotification;
 use App\Exceptions\MeetingQuota\InsufficientMeetingQuotaException;
 use App\Exceptions\Mentoring\MeetingAlreadyStartedException;
 use App\Exceptions\Mentoring\MeetingNoAvailableCoachException;
@@ -216,6 +219,21 @@ class MeetingController extends Controller
             return $meeting->fresh();
         });
 
+        // 予約確定後、担当コーチへ通知
+        $coach = $meeting->coach;
+
+        if ($coach !== null && in_array($coach->status, [
+            UserStatus::InProgress,
+            UserStatus::Graduated,
+        ], true)) {
+            $coach->notify(new BusinessNotification(
+                NotificationType::MeetingReserved,
+                '面談予約のお知らせ',
+                "{$student->name}さんから面談予約が入りました。",
+                route('meetings.show', $meeting),
+            ));
+        }
+
         return redirect()
             ->route('meetings.show', $meeting)
             ->with('success', '面談を予約しました。');
@@ -251,6 +269,25 @@ class MeetingController extends Controller
                 'canceled_at' => now(),
             ]);
         });
+
+        // キャンセルした人以外の面談相手へ通知
+        $recipient = (string) $actor->id === (string) $meeting->student_id
+            ? $meeting->coach
+            : ((string) $actor->id === (string) $meeting->coach_id
+                ? $meeting->student
+                : null);
+
+        if ($recipient !== null && in_array($recipient->status, [
+            UserStatus::InProgress,
+            UserStatus::Graduated,
+        ], true)) {
+            $recipient->notify(new BusinessNotification(
+                NotificationType::MeetingCanceled,
+                '面談キャンセルのお知らせ',
+                "{$actor->name}さんが面談をキャンセルしました。",
+                route('meetings.show', $meeting),
+            ));
+        }
 
         return redirect()
             ->route('meetings.show', $meeting)
