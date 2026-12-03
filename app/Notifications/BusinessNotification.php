@@ -34,6 +34,7 @@ class BusinessNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
+            'type' => $this->notificationType->value,
             'title' => $this->title,
             'message' => $this->message,
             'action_url' => $this->actionUrl,
