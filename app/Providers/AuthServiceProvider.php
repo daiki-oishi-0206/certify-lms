@@ -29,6 +29,7 @@ use App\Models\SectionQuestionAttempt;
 use App\Models\User;
 use App\Models\QaThread;
 use App\Models\QaReply;
+use App\Models\Plan;
 use App\Policies\CertificationCategoryPolicy;
 use App\Policies\CertificationPolicy;
 use App\Policies\ChapterPolicy;
@@ -60,6 +61,7 @@ use App\Policies\UserPolicy;
 use App\Policies\WeakDrillPolicy;
 use App\Policies\QaThreadPolicy;
 use App\Policies\QaReplyPolicy;
+use App\Policies\PlanPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -96,6 +98,7 @@ class AuthServiceProvider extends ServiceProvider
         CoachAvailability::class => CoachAvailabilityPolicy::class,
         QaThread::class => QaThreadPolicy::class,
         QaReply::class => QaReplyPolicy::class,
+        Plan::class => PlanPolicy::class,
     ];
 
     /**
