@@ -14,6 +14,7 @@ use App\Models\Certification;
 use App\Models\Enrollment;
 use App\Models\EnrollmentStatusLog;
 use App\Models\User;
+use App\Models\EnrollmentGoal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -152,6 +153,10 @@ final class EnrollmentSeeder extends Seeder
                     'changed_reason' => '新規登録',
                 ],
             );
+
+            if ($index === 0) {
+                $this->seedFixedStudentGoals($enrollment);
+            }
         }
     }
 
@@ -199,6 +204,8 @@ final class EnrollmentSeeder extends Seeder
                     : now()->addDays($pattern['examDays'])->toDateString(),
                 'passed_at' => $passedAt,
             ]);
+
+            $this->seedDemoStudentGoals($enrollment, $i);
 
             $this->seedStatusLogs($enrollment, $pattern['state'], $student);
 
@@ -255,5 +262,81 @@ final class EnrollmentSeeder extends Seeder
             ->create([
                 'issued_at' => $passedAt ?? now(),
             ]);
+    }
+
+    /**
+     * 固定受講生の最初の受講登録に達成済み・未達成の目標を投入する。
+     */
+    private function seedFixedStudentGoals(Enrollment $enrollment): void
+    {
+        $goals = [
+            [
+                'title' => 'Laravelの基礎を理解する',
+                'description' => 'ルーティングやController、Modelの役割を理解する',
+                'target_date' => now()->addDays(7)->toDateString(),
+                'achieved_at' => now()->subDays(2),
+            ],
+            [
+                'title' => 'CRUD機能を実装する',
+                'description' => '登録・一覧・編集・削除の処理を実装する',
+                'target_date' => now()->addDays(14)->toDateString(),
+                'achieved_at' => null,
+            ],
+            [
+                'title' => 'テストコードを書く',
+                'description' => 'FeatureテストとUnitテストを実装する',
+                'target_date' => now()->addDays(21)->toDateString(),
+                'achieved_at' => null,
+            ],
+        ];
+
+        foreach ($goals as $goal) {
+            EnrollmentGoal::firstOrCreate(
+                [
+                    'enrollment_id' => $enrollment->id,
+                    'title' => $goal['title'],
+                ],
+                [
+                    'description' => $goal['description'],
+                    'target_date' => $goal['target_date'],
+                    'achieved_at' => $goal['achieved_at'],
+                ],
+            );
+        }
+    }
+
+    /**
+     * デモ受講生の受講登録に達成済み・未達成の目標を投入する。
+     */
+    private function seedDemoStudentGoals(Enrollment $enrollment, int $index): void
+    {
+        $goals = [
+            [
+                'title' => '資格の出題範囲を確認する',
+                'description' => '試験範囲と出題傾向を把握する',
+                'target_date' => now()->addDays(10)->toDateString(),
+                'achieved_at' => $index % 2 === 0 ? now()->subDays(1) : null,
+            ],
+            [
+                'title' => '模擬試験で目標点を取る',
+                'description' => '模擬試験で合格ラインを目指す',
+                'target_date' => now()->addDays(20)->toDateString(),
+                'achieved_at' => $index % 2 !== 0 ? now()->subDays(1) : null,
+            ],
+        ];
+
+        foreach ($goals as $goal) {
+            EnrollmentGoal::firstOrCreate(
+                [
+                    'enrollment_id' => $enrollment->id,
+                    'title' => $goal['title'],
+                ],
+                [
+                    'description' => $goal['description'],
+                    'target_date' => $goal['target_date'],
+                    'achieved_at' => $goal['achieved_at'],
+                ],
+            );
+        }
     }
 }
