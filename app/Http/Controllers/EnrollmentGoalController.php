@@ -37,7 +37,7 @@ class EnrollmentGoalController extends Controller
 
         return redirect()
             ->route('enrollments.show', $enrollment)
-            ->with('success', '学習目標を登録しました。');
+            ->with('success', '学習目標を作成しました。');
     }
 
     public function edit(EnrollmentGoal $enrollmentGoal): View
