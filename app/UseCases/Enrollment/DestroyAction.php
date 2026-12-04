@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  * passed / failed は履歴として残すため拒否する。
  *
  * 当該 Enrollment が受講生のデフォルト資格だった場合は、他の learning|passed 残存件数で自動振替 / NULL リセット。
+ * 紐づく EnrollmentGoal は受講解除時に物理削除する。
  */
 final class DestroyAction
 {
@@ -33,6 +34,9 @@ final class DestroyAction
 
         DB::transaction(function () use ($enrollment) {
             $user = $enrollment->user;
+
+            // 受講登録の論理削除では cascadeOnDelete() が実行されないため、先に目標を物理削除する。
+            $enrollment->goals()->delete();
 
             $enrollment->delete();
 
