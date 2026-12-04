@@ -57,6 +57,16 @@ class EnrollmentGoalPolicy
             && $this->isOwner($enrollmentGoal, $user);
     }
 
+    public function markAchieved(User $user, EnrollmentGoal $enrollmentGoal): bool
+    {
+        return $this->update($user, $enrollmentGoal);
+    }
+
+    public function unmarkAchieved(User $user, EnrollmentGoal $enrollmentGoal): bool
+    {
+        return $this->update($user, $enrollmentGoal);
+    }
+
     private function isOwner(EnrollmentGoal $enrollmentGoal, User $user): bool
     {
         $enrollmentGoal->loadMissing('enrollment');
