@@ -10,6 +10,7 @@ use App\Models\Certificate;
 use App\Models\Certification;
 use App\Models\CertificationCoachAssignment;
 use App\Models\Enrollment;
+use App\Models\EnrollmentGoal;
 use App\Models\EnrollmentStatusLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +63,22 @@ class EnrollmentTest extends TestCase
         // Assert
         $this->assertNotNull($issued, 'passed enrollment は Certificate を 1 件持つはず');
         $this->assertTrue($issued->is($certificate));
+    }
+
+    public function test_goals_relation_returns_enrollment_goals(): void
+    {
+        // Arrange
+        $enrollment = Enrollment::factory()->create();
+        $goal1 = EnrollmentGoal::factory()->for($enrollment)->create();
+        $goal2 = EnrollmentGoal::factory()->for($enrollment)->create();
+
+        // Act
+        $goals = $enrollment->goals;
+
+        // Assert
+        $this->assertCount(2, $goals, '対象 enrollment の学習目標が取得されるはず');
+        $this->assertTrue($goals->contains(fn($goal) => $goal->is($goal1)));
+        $this->assertTrue($goals->contains(fn($goal) => $goal->is($goal2)));
     }
 
     public function test_status_logs_relation_returns_history(): void
