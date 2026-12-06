@@ -37,7 +37,7 @@ class EnrollmentGoalControllerTest extends TestCase
 
         // Assert
         $response->assertRedirect(route('enrollments.show', $enrollment));
-        $response->assertSessionHas('success', '学習目標を作成しました。');
+        $response->assertSessionHas('success', '学習目標を追加しました。');
 
         $this->assertDatabaseHas('enrollment_goals', [
             'enrollment_id' => $enrollment->id,

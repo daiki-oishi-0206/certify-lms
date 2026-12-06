@@ -23,7 +23,7 @@ class UpdateRequestTest extends TestCase
         ];
     }
 
-    // No.8 正常な入力
+    // No.7 正常な入力
     public function test_validation_passes_with_valid_input(): void
     {
         // Arrange
@@ -45,7 +45,7 @@ class UpdateRequestTest extends TestCase
         ]);
     }
 
-    // No.9 任意項目を未入力
+    // No.8 任意項目を未入力
     public function test_validation_passes_when_optional_fields_are_missing(): void
     {
         // Arrange
@@ -71,7 +71,7 @@ class UpdateRequestTest extends TestCase
         ]);
     }
 
-    // No.10 必須項目が未入力
+    // No.9 必須項目が未入力
     public function test_validation_fails_when_required_fields_are_missing(): void
     {
         // Arrange
@@ -91,7 +91,7 @@ class UpdateRequestTest extends TestCase
             ->assertJsonValidationErrors(['title']);
     }
 
-    // No.11 タイトルが文字数上限超過
+    // No.10 タイトルが文字数上限超過
     public function test_validation_fails_when_title_exceeds_max_length(): void
     {
         // Arrange
@@ -110,7 +110,7 @@ class UpdateRequestTest extends TestCase
             ->assertJsonValidationErrors(['title']);
     }
 
-    // No.12 目標日が不正な日付形式
+    // No.11 目標日が不正な日付形式
     public function test_validation_fails_when_target_date_has_invalid_format(): void
     {
         // Arrange
@@ -129,26 +129,7 @@ class UpdateRequestTest extends TestCase
             ->assertJsonValidationErrors(['target_date']);
     }
 
-    // No.13 目標日に過去の日付を指定
-    public function test_validation_fails_when_target_date_is_in_the_past(): void
-    {
-        // Arrange
-        $student = User::factory()->student()->inProgress()->create();
-        $enrollment = Enrollment::factory()->for($student)->create();
-        $goal = EnrollmentGoal::factory()->for($enrollment)->create();
-        $payload = $this->validPayload();
-        $payload['target_date'] = now()->subDay()->toDateString();
-
-        // Act
-        $response = $this->actingAs($student)
-            ->patchJson(route('enrollment-goals.update', $goal), $payload);
-
-        // Assert
-        $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['target_date']);
-    }
-
-    // No.14 詳細が文字数上限超過
+    // No.12 詳細が文字数上限超過
     public function test_validation_fails_when_description_exceeds_max_length(): void
     {
         // Arrange

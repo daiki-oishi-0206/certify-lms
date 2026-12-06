@@ -20,7 +20,7 @@ class UpdateRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:100'],
-            'target_date' => ['nullable', 'date', 'after_or_equal:today'],
+            'target_date' => ['nullable', 'date',],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -34,13 +34,6 @@ class UpdateRequest extends FormRequest
             'title' => '目標タイトル',
             'target_date' => '目標日',
             'description' => '詳細',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'target_date.after_or_equal' => ':attributeは今日以降の日付を指定してください。',
         ];
     }
 }

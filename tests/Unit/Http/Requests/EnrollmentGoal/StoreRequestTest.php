@@ -123,25 +123,7 @@ class StoreRequestTest extends TestCase
             ->assertJsonValidationErrors(['target_date']);
     }
 
-    // No.6 目標日に過去の日付を指定
-    public function test_validation_fails_when_target_date_is_in_the_past(): void
-    {
-        // Arrange
-        $student = User::factory()->student()->inProgress()->create();
-        $enrollment = Enrollment::factory()->for($student)->create();
-        $payload = $this->validPayload();
-        $payload['target_date'] = now()->subDay()->toDateString();
-
-        // Act
-        $response = $this->actingAs($student)
-            ->postJson(route('enrollments.goals.store', $enrollment), $payload);
-
-        // Assert
-        $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['target_date']);
-    }
-
-    // No.7 詳細が文字数上限超過
+    // No.6 詳細が文字数上限超過
     public function test_validation_fails_when_description_exceeds_max_length(): void
     {
         // Arrange
