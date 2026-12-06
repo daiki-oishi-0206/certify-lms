@@ -62,10 +62,12 @@ use App\Policies\UserPolicy;
 use App\Policies\WeakDrillPolicy;
 use App\Policies\QaThreadPolicy;
 use App\Policies\QaReplyPolicy;
+use App\Policies\NotificationPolicy;
 use App\Policies\PlanPolicy;
 use App\Policies\EnrollmentGoalPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Notifications\DatabaseNotification;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -100,6 +102,7 @@ class AuthServiceProvider extends ServiceProvider
         CoachAvailability::class => CoachAvailabilityPolicy::class,
         QaThread::class => QaThreadPolicy::class,
         QaReply::class => QaReplyPolicy::class,
+        DatabaseNotification::class => NotificationPolicy::class,
         Plan::class => PlanPolicy::class,
         EnrollmentGoal::class => EnrollmentGoalPolicy::class,
     ];
