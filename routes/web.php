@@ -83,7 +83,7 @@ Route::middleware('auth')->group(function () {
         ->name('enrollments.show');
 
     // プロフィール設定
-    Route::get('settings/profile', [ProfileController::class, 'show'])->name('settings.profile');
+    Route::get('settings/profile', [ProfileController::class, 'show'])->name('settings.profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('settings.profile.update');
     Route::post('settings/avatar', [ProfileController::class, 'storeAvatar'])->name('settings.avatar.store');
     Route::delete('settings/avatar', [ProfileController::class, 'destroyAvatar'])->name('settings.avatar.destroy');
