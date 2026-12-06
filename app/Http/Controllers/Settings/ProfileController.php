@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\StoreAvatarRequest;
 use App\Http\Requests\Settings\UpdatePasswordRequest;
 use App\Http\Requests\Settings\UpdateProfileRequest;
-use App\Models\User;
 use App\UseCases\Settings\DestroyAvatarAction;
 use App\UseCases\Settings\StoreAvatarAction;
 use App\UseCases\Settings\UpdatePasswordAction;
