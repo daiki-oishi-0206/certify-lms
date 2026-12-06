@@ -56,7 +56,7 @@ class BusinessNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject($this->title)
+            ->subject('【Certify LMS】'.$this->title)
             ->greeting('Certify LMS をご利用の皆様へ')
             ->line($this->message);
 
