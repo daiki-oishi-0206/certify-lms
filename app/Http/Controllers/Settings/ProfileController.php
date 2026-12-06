@@ -35,7 +35,7 @@ class ProfileController extends Controller
         $action($request->user(), $request->validated());
 
         return redirect()
-            ->route('settings.profile')
+            ->route('settings.profile.edit')
             ->with('success', 'プロフィールを更新しました。');
     }
 
@@ -47,7 +47,7 @@ class ProfileController extends Controller
         $action($request->user(), $request->file('avatar'));
 
         return redirect()
-            ->route('settings.profile')
+            ->route('settings.profile.edit')
             ->with('success', 'アバター画像を更新しました。');
     }
 
@@ -59,7 +59,7 @@ class ProfileController extends Controller
         $action(request()->user());
 
         return redirect()
-            ->route('settings.profile')
+            ->route('settings.profile.edit')
             ->with('success', 'アバター画像を削除しました。');
     }
 
@@ -74,7 +74,7 @@ class ProfileController extends Controller
         );
 
         return redirect()
-            ->route('settings.profile')
+            ->route('settings.profile.edit')
             ->with('success', 'パスワードを変更しました。');
     }
 }
