@@ -48,7 +48,7 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('settings.profile.edit')
-            ->with('success', 'アバター画像を更新しました。');
+            ->with('success', 'アイコン画像を更新しました。');
     }
 
     /**
@@ -60,7 +60,7 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('settings.profile.edit')
-            ->with('success', 'アバター画像を削除しました。');
+            ->with('success', 'アイコン画像を削除しました。');
     }
 
     /**

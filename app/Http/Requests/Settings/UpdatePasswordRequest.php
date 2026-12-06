@@ -38,4 +38,16 @@ class UpdatePasswordRequest extends FormRequest
             'password_confirmation' => '新しいパスワード（確認）',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'current_password.current_password' => '現在のパスワードが正しくありません。',
+        ];
+    }
+
+    protected $errorBag = 'updatePassword';
 }
