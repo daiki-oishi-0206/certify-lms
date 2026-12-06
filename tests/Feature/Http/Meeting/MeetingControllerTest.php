@@ -6,6 +6,9 @@ namespace Tests\Feature\Http\Meeting;
 
 use App\Enums\MeetingQuotaTransactionType;
 use App\Enums\MeetingStatus;
+use App\Enums\NotificationType;
+use App\Enums\UserStatus;
+use App\Notifications\BusinessNotification;
 use App\Models\Certification;
 use App\Models\CoachAvailability;
 use App\Models\Enrollment;
@@ -14,6 +17,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class MeetingControllerTest extends TestCase
@@ -315,5 +319,96 @@ class MeetingControllerTest extends TestCase
             'type' => MeetingQuotaTransactionType::Refunded->value,
             'amount' => 1,
         ]);
+    }
+    public function test_store_sends_notification_to_coach(): void
+    {
+        Notification::fake();
+
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 3]);
+        $admin = User::factory()->admin()->create();
+        $coach = User::factory()->coach()->inProgress()->create([
+            'meeting_url' => 'https://meet.example.com/coach-room',
+        ]);
+        $certification = Certification::factory()->published()->create();
+        $this->attachCoach($certification, $coach, $admin);
+        CoachAvailability::factory()->forCoach($coach)->onDay(1)->timeRange('09:00:00', '18:00:00')->create();
+
+        $enrollment = Enrollment::factory()->for($student, 'user')->for($certification)->learning()->create();
+        $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0);
+
+        $this->actingAs($student)->post(route('meetings.store', $enrollment), [
+            'scheduled_at' => $scheduledAt->format('Y-m-d\TH:i:s'),
+            'topic' => '相談したい',
+        ]);
+
+        Notification::assertSentTo(
+            $coach,
+            BusinessNotification::class,
+            fn(BusinessNotification $notification): bool =>
+            $notification->toDatabase($coach)['type'] === NotificationType::MeetingReserved->value,
+        );
+
+        Notification::assertNotSentTo($student, BusinessNotification::class);
+    }
+
+    public function test_student_cancel_sends_notification_to_coach(): void
+    {
+        Notification::fake();
+
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 5]);
+        $coach = User::factory()->coach()->inProgress()->create();
+        $meeting = Meeting::factory()->reserved()->forCoach($coach)->forStudent($student)->create([
+            'scheduled_at' => now()->addDays(3)->startOfHour(),
+        ]);
+
+        $this->actingAs($student)->post(route('meetings.cancel', $meeting));
+
+        Notification::assertSentTo(
+            $coach,
+            BusinessNotification::class,
+            fn(BusinessNotification $notification): bool =>
+            $notification->toDatabase($coach)['type'] === NotificationType::MeetingCanceled->value,
+        );
+
+        Notification::assertNotSentTo($student, BusinessNotification::class);
+    }
+
+    public function test_coach_cancel_sends_notification_to_student(): void
+    {
+        Notification::fake();
+
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 5]);
+        $coach = User::factory()->coach()->inProgress()->create();
+        $meeting = Meeting::factory()->reserved()->forCoach($coach)->forStudent($student)->create([
+            'scheduled_at' => now()->addDays(3)->startOfHour(),
+        ]);
+
+        $this->actingAs($coach)->post(route('meetings.cancel', $meeting));
+
+        Notification::assertSentTo(
+            $student,
+            BusinessNotification::class,
+            fn(BusinessNotification $notification): bool =>
+            $notification->toDatabase($student)['type'] === NotificationType::MeetingCanceled->value,
+        );
+
+        Notification::assertNotSentTo($coach, BusinessNotification::class);
+    }
+
+    public function test_cancel_does_not_notify_withdrawn_counterpart(): void
+    {
+        Notification::fake();
+
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 5]);
+        $coach = User::factory()->coach()->create([
+            'status' => UserStatus::Withdrawn,
+        ]);
+        $meeting = Meeting::factory()->reserved()->forCoach($coach)->forStudent($student)->create([
+            'scheduled_at' => now()->addDays(3)->startOfHour(),
+        ]);
+
+        $this->actingAs($student)->post(route('meetings.cancel', $meeting));
+
+        Notification::assertNotSentTo($coach, BusinessNotification::class);
     }
 }

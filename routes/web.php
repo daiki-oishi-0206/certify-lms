@@ -44,6 +44,7 @@ use App\Http\Controllers\WeakDrillController;
 use App\Http\Controllers\WeakDrillResultController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\MeetingPackController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Admin\QaBoardController as AdminQaBoardController;
 
 use Illuminate\Support\Facades\Route;
@@ -481,6 +482,26 @@ Route::middleware(['auth', 'role:student,coach', 'active-learning'])
         Route::patch('replies/{reply}', [QaBoardController::class, 'updateReply'])->name('replies.update');
         Route::delete('replies/{reply}', [QaBoardController::class, 'destroyReply'])->name('replies.destroy');
         Route::get('replies/{reply}/edit', [QaBoardController::class, 'editReply'])->name('replies.edit');
+    });
+
+// ============================================================
+// 受講生・コーチ共有 — 通知
+// ============================================================
+Route::middleware(['auth', 'role:student,coach'])
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])
+            ->name('index');
+
+        Route::post('{notification}/read', [NotificationController::class, 'markAsRead'])
+            ->name('markAsRead');
+
+        Route::post('read-all', [NotificationController::class, 'markAllAsRead'])
+            ->name('markAllAsRead');
+
+        Route::get('{notification}', [NotificationController::class, 'show'])
+            ->name('show');
     });
 
 // ============================================================

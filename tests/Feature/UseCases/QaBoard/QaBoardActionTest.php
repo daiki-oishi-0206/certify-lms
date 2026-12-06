@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\UseCases\QaBoard;
 
 use App\Enums\QaThreadStatus;
+use App\Enums\NotificationType;
+use App\Enums\UserStatus;
+use App\Notifications\BusinessNotification;
 use App\Models\Certification;
 use App\Models\QaReply;
 use App\Models\QaThread;
@@ -19,6 +22,7 @@ use App\UseCases\QaBoard\UpdateAction;
 use App\UseCases\QaBoard\UpdateReplyAction;
 use App\UseCases\QaBoard\UpdateStatusAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class QaBoardActionTest extends TestCase
@@ -458,5 +462,120 @@ class QaBoardActionTest extends TestCase
         $this->assertSame(1, $result->currentPage());
         $this->assertCount(10, $result->items());
         $this->assertSame(3, $result->lastPage());
+    }
+
+    /**
+     * 16. 質問者に回答通知が送信される
+     */
+    public function test_store_reply_action_sends_notification_to_thread_owner(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->student()->inProgress()->create();
+        $replier = User::factory()->coach()->inProgress()->create();
+
+        $thread = QaThread::factory()->create([
+            'user_id' => $owner->id,
+        ]);
+
+        app(StoreReplyAction::class)(
+            $thread,
+            $replier,
+            'テスト返信本文',
+        );
+
+        Notification::assertSentTo(
+            $owner,
+            BusinessNotification::class,
+            function (BusinessNotification $notification) {
+                $data = $notification->toDatabase(new \stdClass());
+
+                return $data['type'] === NotificationType::QaReplyReceived->value;
+            }
+        );
+    }
+
+    /**
+     * 17. 回答者本人には通知されない
+     */
+    public function test_store_reply_action_does_not_notify_replier(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->student()->inProgress()->create();
+
+        $thread = QaThread::factory()->create([
+            'user_id' => $user->id,
+        ]);
+
+        app(StoreReplyAction::class)(
+            $thread,
+            $user,
+            '自分の質問への返信',
+        );
+
+        Notification::assertNotSentTo(
+            $user,
+            BusinessNotification::class
+        );
+    }
+
+    /**
+     * 18. 退会済みの質問者には通知されない
+     */
+    public function test_store_reply_action_does_not_notify_withdrawn_thread_owner(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->student()->create([
+            'status' => UserStatus::Withdrawn,
+        ]);
+        $replier = User::factory()->coach()->inProgress()->create();
+
+        $thread = QaThread::factory()->create([
+            'user_id' => $owner->id,
+        ]);
+
+        app(StoreReplyAction::class)(
+            $thread,
+            $replier,
+            'テスト返信本文',
+        );
+
+        Notification::assertNotSentTo(
+            $owner,
+            BusinessNotification::class
+        );
+    }
+
+    /**
+     * 19. 通知に質問詳細画面のURLが設定される
+     */
+    public function test_store_reply_action_notification_contains_thread_url(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->student()->inProgress()->create();
+        $replier = User::factory()->coach()->inProgress()->create();
+
+        $thread = QaThread::factory()->create([
+            'user_id' => $owner->id,
+        ]);
+
+        app(StoreReplyAction::class)(
+            $thread,
+            $replier,
+            'テスト返信本文',
+        );
+
+        Notification::assertSentTo(
+            $owner,
+            BusinessNotification::class,
+            function (BusinessNotification $notification) use ($thread) {
+                $data = $notification->toDatabase(new \stdClass());
+
+                return $data['action_url'] === route('qa-board.show', $thread);
+            }
+        );
     }
 }
