@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\EnrollmentNote;
 
 /**
  * 受講生 × 資格の受講登録を表す Model。1 受講生は複数資格を同時受講可。
@@ -185,5 +186,10 @@ class Enrollment extends Model
             UserRole::Student => $query->where('user_id', $user->id),
             default => $query->whereRaw('1 = 0'),
         };
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(EnrollmentNote::class);
     }
 }
