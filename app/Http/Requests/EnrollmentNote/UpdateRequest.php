@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\EnrollmentNote;
 
-use App\Models\EnrollmentNote;
 use Illuminate\Foundation\Http\FormRequest;
 
-class StoreRequest extends FormRequest
+class UpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', [
-            EnrollmentNote::class,
-            $this->route('enrollment'),
-        ]) ?? false;
+        return $this->user()?->can('update', $this->route('enrollmentNote')) ?? false;
     }
 
     /**
