@@ -8,6 +8,7 @@ use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * 開発用シードユーザー。
@@ -96,6 +97,7 @@ class UserSeeder extends Seeder
                 'bio' => '基本情報を 3 ヶ月で合格目標。',
                 'profile_setup_completed' => true,
                 'email_verified_at' => $now,
+                'avatar_url' => Storage::disk('public')->url('avatars/default-avatar.png'),
             ])
             ->create();
 
