@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Database\Factories\EnrollmentNoteFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * 受講登録に紐づくコーチメモを表す Model。
+ *
+ * 1 Enrollment = N EnrollmentNote。
+ * author_id で投稿者を管理する。
+ * メモは物理削除とし、SoftDeletesは使用しない。
+ */
+class EnrollmentNote extends Model
+{
+    /** @use HasFactory<EnrollmentNoteFactory> */
+    use HasFactory, HasUlids;
+
+    protected $fillable = [
+        'enrollment_id',
+        'author_id',
+        'body',
+    ];
+
+    /**
+     * @return BelongsTo<Enrollment, $this>
+     */
+    public function enrollment(): BelongsTo
+    {
+        return $this->belongsTo(Enrollment::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'author_id');
+    }
+}

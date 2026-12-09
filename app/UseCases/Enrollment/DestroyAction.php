@@ -35,9 +35,9 @@ final class DestroyAction
         DB::transaction(function () use ($enrollment) {
             $user = $enrollment->user;
 
-            // 受講登録の論理削除では cascadeOnDelete() が実行されないため、先に目標を物理削除する。
+            // 受講登録の論理削除では cascadeOnDelete() が実行されないため、関連する目標とメモを先に物理削除する。
             $enrollment->goals()->delete();
-
+            $enrollment->notes()->delete();
             $enrollment->delete();
 
             $this->defaultEnrollmentService->resolveAfterStatusChange($user, $enrollment);
