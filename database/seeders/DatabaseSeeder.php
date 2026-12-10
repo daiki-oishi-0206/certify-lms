@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             QaSeeder::class,
             InvitationSeeder::class,
             EnrollmentSeeder::class,
+            AnnouncementSeeder::class,
             MentoringSeeder::class,
             ContentSeeder::class,
             LearningSeeder::class,
