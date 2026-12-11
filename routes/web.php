@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Auth\OnboardingController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\BrowseController;
 use App\Http\Controllers\CertificationCatalogController;
 use App\Http\Controllers\CertificationCategoryController;
@@ -253,6 +254,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::post('meeting-packs/{plan}/unarchive', [MeetingPackController::class, 'unarchive'])
         ->name('admin.meeting-packs.unarchive');
 });
+
+// お知らせ配信管理（一覧・詳細・新規配信、admin のみ）
+Route::get('announcements', [AnnouncementController::class, 'index'])
+    ->name('admin.announcements.index');
+Route::get('announcements/create', [AnnouncementController::class, 'create'])
+    ->name('admin.announcements.create');
+Route::post('announcements', [AnnouncementController::class, 'store'])
+    ->name('admin.announcements.store');
+Route::get('announcements/{announcement}', [AnnouncementController::class, 'show'])
+    ->name('admin.announcements.show');
 
 // ============================================================
 // admin + コーチ共有ルート(資格マスタ閲覧 / 教材管理: コーチは担当資格のみ Policy + scope で絞り込み)
