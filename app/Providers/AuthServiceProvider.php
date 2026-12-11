@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Announcement;
 use App\Models\Certification;
 use App\Models\CertificationCategory;
 use App\Models\Chapter;
@@ -31,6 +32,7 @@ use App\Models\QaThread;
 use App\Models\QaReply;
 use App\Models\Plan;
 use App\Models\EnrollmentGoal;
+use App\Policies\AnnouncementPolicy;
 use App\Policies\CertificationCategoryPolicy;
 use App\Policies\CertificationPolicy;
 use App\Policies\ChapterPolicy;
@@ -105,6 +107,7 @@ class AuthServiceProvider extends ServiceProvider
         DatabaseNotification::class => NotificationPolicy::class,
         Plan::class => PlanPolicy::class,
         EnrollmentGoal::class => EnrollmentGoalPolicy::class,
+        Announcement::class => AnnouncementPolicy::class,
     ];
 
     /**
