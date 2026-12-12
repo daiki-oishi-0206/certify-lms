@@ -18,7 +18,7 @@ class AnnouncementTargetTypeTest extends TestCase
         );
 
         $this->assertEqualsCanonicalizing(
-            ['all_students', 'certification', 'user'],
+            ['all', 'certification', 'user'],
             $values,
         );
     }
