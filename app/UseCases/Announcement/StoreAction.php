@@ -67,7 +67,7 @@ final class StoreAction
         $targetType = AnnouncementTargetType::from($validated['target_type']);
 
         return match ($targetType) {
-            AnnouncementTargetType::AllStudents => User::query()
+            AnnouncementTargetType::All => User::query()
                 ->where('role', UserRole::Student->value)
                 ->where('status', '!=', UserStatus::Withdrawn->value)
                 ->get(),
