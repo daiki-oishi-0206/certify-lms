@@ -69,15 +69,12 @@ final class StoreAction
         return match ($targetType) {
             AnnouncementTargetType::All => User::query()
                 ->where('role', UserRole::Student->value)
-                ->where('status', '!=', UserStatus::Withdrawn->value)
+                ->where('status', UserStatus::InProgress->value)
                 ->get(),
 
             AnnouncementTargetType::Certification => User::query()
                 ->where('role', UserRole::Student->value)
-                ->whereIn('status', [
-                    UserStatus::InProgress->value,
-                    UserStatus::Graduated->value,
-                ])
+                ->where('status', UserStatus::InProgress->value)
                 ->whereHas('enrollments', function ($query) use ($validated): void {
                     $query->where(
                         'certification_id',
@@ -88,7 +85,7 @@ final class StoreAction
 
             AnnouncementTargetType::User => User::query()
                 ->where('role', UserRole::Student->value)
-                ->where('status', '!=', UserStatus::Withdrawn->value)
+                ->where('status', UserStatus::InProgress->value)
                 ->where('id', $validated['target_user_id'])
                 ->get(),
         };
