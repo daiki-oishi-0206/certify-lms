@@ -6,14 +6,14 @@ namespace App\Enums;
 
 enum AnnouncementTargetType: string
 {
-    case AllStudents = 'all_students';
+    case All = 'all';
     case Certification = 'certification';
     case User = 'user';
 
     public function label(): string
     {
         return match ($this) {
-            self::AllStudents => '全受講生',
+            self::All => '全受講生',
             self::Certification => '資格指定',
             self::User => 'ユーザー指定',
         };
