@@ -25,7 +25,7 @@ class AnnouncementTest extends TestCase
             'id' => $announcement->id,
             'title' => 'テストお知らせ',
             'body' => 'テスト本文',
-            'target_type' => AnnouncementTargetType::AllStudents->value,
+            'target_type' => AnnouncementTargetType::All->value,
         ]);
     }
 
@@ -78,7 +78,7 @@ class AnnouncementTest extends TestCase
             $announcement->target_type,
         );
         $this->assertSame(
-            AnnouncementTargetType::AllStudents,
+            AnnouncementTargetType::All,
             $announcement->target_type,
         );
     }
@@ -114,7 +114,7 @@ class AnnouncementTest extends TestCase
             'created_by_user_id' => $admin->id,
             'title' => 'テストお知らせ',
             'body' => 'テスト本文',
-            'target_type' => AnnouncementTargetType::AllStudents->value,
+            'target_type' => AnnouncementTargetType::All->value,
             'dispatched_count' => 0,
             'dispatched_at' => now(),
         ], $attributes));
