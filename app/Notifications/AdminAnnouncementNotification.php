@@ -38,11 +38,11 @@ final class AdminAnnouncementNotification extends Notification
     {
         $mail = (new MailMessage)
             ->subject('【Certify LMS】' . $this->announcement->title)
-            ->greeting('Certify LMS をご利用の皆様へ')
+            ->greeting('管理者からのお知らせ')
             ->line($this->announcement->body);
 
         $mail->action(
-            '詳細を確認する',
+            'お知らせを開く',
             route('notifications.show', $this->id),
         );
 
