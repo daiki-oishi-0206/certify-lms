@@ -87,7 +87,7 @@ class AnnouncementSeeder extends Seeder
                 [
                     'title' => $titles[0],
                     'body' => '全受講生向けのお知らせです。学習を進める際にご確認ください。',
-                    'target_type' => AnnouncementTargetType::AllStudents,
+                    'target_type' => AnnouncementTargetType::All,
                     'target_certification_id' => null,
                     'target_user_id' => null,
                     'recipients' => $allStudents,
