@@ -9,7 +9,6 @@ use App\Models\Announcement;
 use App\UseCases\Announcement\IndexAction;
 use App\UseCases\Announcement\ShowAction;
 use App\UseCases\Announcement\StoreAction;
-use App\Exceptions\Announcement\AnnouncementRecipientsEmptyException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -44,18 +43,10 @@ class AnnouncementController extends Controller
 
     public function store(StoreRequest $request, StoreAction $action): RedirectResponse
     {
-        try {
-            $announcement = $action(
-                $request->user(),
-                $request->validated(),
-            );
-        } catch (AnnouncementRecipientsEmptyException $exception) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'target_type' => $exception->getMessage(),
-                ]);
-        }
+        $announcement = $action(
+            $request->user(),
+            $request->validated(),
+        );
 
         return redirect()
             ->route('admin.announcements.show', $announcement)
