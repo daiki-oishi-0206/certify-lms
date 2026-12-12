@@ -26,7 +26,7 @@ class AnnouncementFactory extends Factory
             'created_by_user_id' => User::factory()->admin(),
             'title' => fake()->sentence(6),
             'body' => fake()->realText(500),
-            'target_type' => AnnouncementTargetType::AllStudents,
+            'target_type' => AnnouncementTargetType::All,
             'target_certification_id' => null,
             'target_user_id' => null,
             'dispatched_count' => 0,
