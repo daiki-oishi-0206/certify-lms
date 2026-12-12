@@ -10,7 +10,6 @@ use App\Enums\UserStatus;
 use App\Models\Announcement;
 use App\Models\User;
 use App\Notifications\AdminAnnouncementNotification;
-use App\Exceptions\Announcement\AnnouncementRecipientsEmptyException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -23,10 +22,6 @@ final class StoreAction
         [$announcement, $recipients] = DB::transaction(
             function () use ($admin, $validated): array {
                 $recipients = $this->resolveRecipients($validated);
-
-                if ($recipients->isEmpty()) {
-                    throw new AnnouncementRecipientsEmptyException();
-                }
 
                 $announcement = Announcement::query()->create([
                     'created_by_user_id' => $admin->id,
