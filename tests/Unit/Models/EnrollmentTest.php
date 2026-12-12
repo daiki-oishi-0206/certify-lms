@@ -11,6 +11,8 @@ use App\Models\Certification;
 use App\Models\CertificationCoachAssignment;
 use App\Models\Enrollment;
 use App\Models\EnrollmentGoal;
+use App\Models\EnrollmentNote;
+
 use App\Models\EnrollmentStatusLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -295,5 +297,21 @@ class EnrollmentTest extends TestCase
             Enrollment::withTrashed()->find($enrollmentId),
             'withTrashed() で SoftDelete 済みレコードを取得できるはず',
         );
+    }
+
+    public function test_notes_relation_returns_enrollment_notes(): void
+    {
+        // Arrange
+        $enrollment = Enrollment::factory()->create();
+        $note1 = EnrollmentNote::factory()->for($enrollment)->create();
+        $note2 = EnrollmentNote::factory()->for($enrollment)->create();
+
+        // Act
+        $notes = $enrollment->notes;
+
+        // Assert
+        $this->assertCount(2, $notes);
+        $this->assertTrue($notes->contains(fn($note) => $note->is($note1)));
+        $this->assertTrue($notes->contains(fn($note) => $note->is($note2)));
     }
 }

@@ -33,6 +33,7 @@ use App\Models\QaReply;
 use App\Models\Plan;
 use App\Models\EnrollmentGoal;
 use App\Policies\AnnouncementPolicy;
+use App\Models\EnrollmentNote;
 use App\Policies\CertificationCategoryPolicy;
 use App\Policies\CertificationPolicy;
 use App\Policies\ChapterPolicy;
@@ -67,6 +68,7 @@ use App\Policies\QaReplyPolicy;
 use App\Policies\NotificationPolicy;
 use App\Policies\PlanPolicy;
 use App\Policies\EnrollmentGoalPolicy;
+use App\Policies\EnrollmentNotePolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Notifications\DatabaseNotification;
@@ -108,6 +110,7 @@ class AuthServiceProvider extends ServiceProvider
         Plan::class => PlanPolicy::class,
         EnrollmentGoal::class => EnrollmentGoalPolicy::class,
         Announcement::class => AnnouncementPolicy::class,
+        EnrollmentNote::class => EnrollmentNotePolicy::class,
     ];
 
     /**
