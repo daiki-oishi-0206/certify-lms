@@ -26,7 +26,7 @@ class AnnouncementTargetTypeTest extends TestCase
     // No.2 日本語ラベル
     public function test_japanese_labels(): void
     {
-        $this->assertSame('全受講生', AnnouncementTargetType::All->label());
+        $this->assertSame('全受講生', AnnouncementTargetType::AllStudents->label());
         $this->assertSame('資格指定', AnnouncementTargetType::Certification->label());
         $this->assertSame('ユーザー指定', AnnouncementTargetType::User->label());
     }

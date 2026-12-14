@@ -71,7 +71,7 @@ class AnnouncementSeeder extends Seeder
                 [
                     'title' => '[Seed] 全受講生向けのお知らせ',
                     'body' => '全受講生向けのお知らせです。学習を進める際にご確認ください。',
-                    'target_type' => AnnouncementTargetType::All,
+                    'target_type' => AnnouncementTargetType::AllStudents,
                     'target_certification_id' => null,
                     'target_user_id' => null,
                     'recipients' => $allStudents,
@@ -99,7 +99,7 @@ class AnnouncementSeeder extends Seeder
                 $announcements[] = [
                     'title' => sprintf('[Seed] ページネーション確認用のお知らせ %02d', $i),
                     'body' => 'ページネーション確認用のお知らせです。',
-                    'target_type' => AnnouncementTargetType::All,
+                    'target_type' => AnnouncementTargetType::AllStudents,
                     'target_certification_id' => null,
                     'target_user_id' => null,
                     'recipients' => $allStudents,

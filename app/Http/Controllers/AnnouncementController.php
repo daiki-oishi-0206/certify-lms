@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use App\Http\Requests\Announcement\StoreRequest;
 use App\Models\Announcement;
+use App\Models\Certification;
+use App\Models\User;
 use App\UseCases\Announcement\IndexAction;
 use App\UseCases\Announcement\ShowAction;
 use App\UseCases\Announcement\StoreAction;
@@ -38,7 +42,20 @@ class AnnouncementController extends Controller
     {
         $this->authorize('create', Announcement::class);
 
-        return view('announcement.management.create');
+        $certifications = Certification::query()
+            ->orderBy('name')
+            ->get();
+
+        $students = User::query()
+            ->where('role', UserRole::Student->value)
+            ->where('status', UserStatus::InProgress->value)
+            ->orderBy('name')
+            ->get();
+
+        return view('announcement.management.create', [
+            'certifications' => $certifications,
+            'students' => $students,
+        ]);
     }
 
     public function store(StoreRequest $request, StoreAction $action): RedirectResponse

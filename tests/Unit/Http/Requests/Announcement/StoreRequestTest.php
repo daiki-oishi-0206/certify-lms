@@ -20,7 +20,7 @@ class StoreRequestTest extends TestCase
         return [
             'title' => 'お知らせタイトル',
             'body' => 'お知らせ本文',
-            'target_type' => AnnouncementTargetType::All->value,
+            'target_type' => AnnouncementTargetType::AllStudents->value,
         ];
     }
 
@@ -40,7 +40,7 @@ class StoreRequestTest extends TestCase
         $response->assertSessionDoesntHaveErrors();
         $this->assertDatabaseHas('announcements', [
             'title' => 'お知らせタイトル',
-            'target_type' => AnnouncementTargetType::All->value,
+            'target_type' => AnnouncementTargetType::AllStudents->value,
         ]);
     }
 

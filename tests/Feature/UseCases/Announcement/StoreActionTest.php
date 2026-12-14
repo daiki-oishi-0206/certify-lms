@@ -34,7 +34,7 @@ class StoreActionTest extends TestCase
         $announcement = app(StoreAction::class)($admin, [
             'title' => '全受講生向けのお知らせ',
             'body' => 'お知らせ本文',
-            'target_type' => AnnouncementTargetType::All->value,
+            'target_type' => AnnouncementTargetType::AllStudents->value,
         ]);
 
         Notification::assertSentTo($student, AdminAnnouncementNotification::class);
@@ -122,7 +122,7 @@ class StoreActionTest extends TestCase
         $announcement = app(StoreAction::class)($admin, [
             'title' => '対象者なしのお知らせ',
             'body' => 'お知らせ本文',
-            'target_type' => AnnouncementTargetType::All->value,
+            'target_type' => AnnouncementTargetType::AllStudents->value,
         ]);
 
         $this->assertDatabaseHas('announcements', [
@@ -143,7 +143,7 @@ class StoreActionTest extends TestCase
         $announcement = app(StoreAction::class)($admin, [
             'title' => 'テストタイトル',
             'body' => 'テスト本文',
-            'target_type' => AnnouncementTargetType::All->value,
+            'target_type' => AnnouncementTargetType::AllStudents->value,
         ]);
 
         $this->assertDatabaseHas('announcements', [
@@ -151,7 +151,7 @@ class StoreActionTest extends TestCase
             'created_by_user_id' => $admin->id,
             'title' => 'テストタイトル',
             'body' => 'テスト本文',
-            'target_type' => AnnouncementTargetType::All->value,
+            'target_type' => AnnouncementTargetType::AllStudents->value,
         ]);
 
         $this->assertNotNull($announcement->dispatched_at);
