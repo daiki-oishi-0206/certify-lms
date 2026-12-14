@@ -62,4 +62,15 @@ class StoreRequest extends FormRequest
             'target_user_id' => '対象受講生',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'target_certification_id.prohibited_unless' => '配信対象が資格指定以外の場合、対象資格は選択できません。',
+            'target_user_id.prohibited_unless' => '配信対象がユーザー指定以外の場合、対象受講生は選択できません。',
+        ];
+    }
 }
