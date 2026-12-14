@@ -33,8 +33,16 @@ class AnnouncementController extends Controller
     {
         $this->authorize('view', $announcement);
 
+        $announcement = $action($announcement);
+
+        if ($announcement->targetCertification) {
+            $certification = $announcement->targetCertification;
+            $certification->name = $certification->name
+                . '（' . $certification->category->name . '）';
+        }
+
         return view('announcement.management.show', [
-            'announcement' => $action($announcement),
+            'announcement' => $announcement,
         ]);
     }
 
@@ -43,8 +51,15 @@ class AnnouncementController extends Controller
         $this->authorize('create', Announcement::class);
 
         $certifications = Certification::query()
+            ->with('category')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function ($certification) {
+                $certification->name = $certification->name
+                    . '（' . $certification->category->name . '）';
+
+                return $certification;
+            });
 
         $students = User::query()
             ->where('role', UserRole::Student->value)
