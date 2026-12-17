@@ -23,6 +23,7 @@ class NotificationTypeTest extends TestCase
                 'completion_approved',
                 'meeting_reserved',
                 'meeting_canceled',
+                'admin_announcement',
             ],
             $values,
         );
