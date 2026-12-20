@@ -39,4 +39,37 @@ class AutoCompleteMeetingsCommandTest extends TestCase
         $this->assertSame(3, $completedCount);
         $this->assertSame(1, $reservedCount);
     }
+
+    public function test_all_overdue_reserved_meetings_are_completed_when_exceeding_chunk_size(): void
+    {
+        $coach = User::factory()->coach()->create();
+        $student = User::factory()->student()->create();
+
+        $base = now()->copy()->startOfHour();
+
+        $meetings = collect();
+
+        foreach (range(1, 201) as $hoursAgo) {
+            $meetings->push(
+                Meeting::factory()
+                    ->reserved()
+                    ->forCoach($coach)
+                    ->forStudent($student)
+                    ->create([
+                        'scheduled_at' => $base->copy()->subHours($hoursAgo + 2),
+                    ])
+            );
+        }
+
+        $this->artisan('meetings:auto-complete')
+            ->assertExitCode(0)
+            ->expectsOutputToContain('自動完了した面談を 201 件処理しました。');
+
+        foreach ($meetings as $meeting) {
+            $this->assertSame(
+                MeetingStatus::Completed,
+                $meeting->fresh()->status,
+            );
+        }
+    }
 }
