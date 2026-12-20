@@ -36,6 +36,10 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('meeting_quota_transactions')
                 ->nullOnDelete();
+            $table->unique(
+                ['coach_id', 'scheduled_at'],
+                'meetings_coach_scheduled_at_unique'
+            );
             $table->timestamps();
 
             // 受講生別履歴一覧 / 自動完了 Schedule Command 高速化のための補助 INDEX
