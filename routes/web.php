@@ -48,6 +48,7 @@ use App\Http\Controllers\WeakDrillResultController;
 use App\Http\Controllers\QaBoardController;
 use App\Http\Controllers\MeetingPackController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Settings\GoogleCalendarController;
 use App\Http\Controllers\Admin\QaBoardController as AdminQaBoardController;
 
 use Illuminate\Support\Facades\Route;
@@ -585,6 +586,26 @@ Route::middleware(['auth', 'role:coach'])->prefix('coach')->name('coach.')->grou
     Route::get('meetings', [MeetingController::class, 'indexAsCoach'])->name('meetings.index');
     Route::put('meetings/{meeting}/memo', [MeetingController::class, 'upsertMemo'])->name('meetings.memo');
 });
+
+// ============================================================
+// コーチ専用ルート — Google Calendar連携
+// ============================================================
+Route::middleware(['auth', 'role:coach'])
+    ->prefix('settings/google-calendar')
+    ->name('settings.google-calendar.')
+    ->group(function () {
+        // Google認証画面へ遷移
+        Route::get('connect', [GoogleCalendarController::class, 'redirect'])
+            ->name('redirect');
+
+        // Google認証後のコールバック
+        Route::get('callback', [GoogleCalendarController::class, 'callback'])
+            ->name('callback');
+
+        // Googleアカウント連携解除
+        Route::delete('/', [GoogleCalendarController::class, 'destroy'])
+            ->name('destroy');
+    });
 
 // ============================================================
 // コーチ専用ルート — 面談可能時間枠の編集
