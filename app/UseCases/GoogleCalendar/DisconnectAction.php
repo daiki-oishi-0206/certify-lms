@@ -20,7 +20,7 @@ final class DisconnectAction
         });
 
         return redirect()
-            ->route('settings.index')
+            ->route('settings.availability.index')
             ->with('success', 'Googleアカウントの連携を解除しました。');
     }
 }

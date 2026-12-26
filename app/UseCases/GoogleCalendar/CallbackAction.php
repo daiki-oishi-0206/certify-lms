@@ -25,14 +25,14 @@ final class CallbackAction
         // stateが一致しない場合は認証を拒否
         if (! is_string($state) || ! is_string($sessionState) || ! hash_equals($sessionState, $state)) {
             return redirect()
-                ->route('settings.index')
+                ->route('settings.availability.index')
                 ->with('error', 'Googleアカウントの認証に失敗しました。もう一度お試しください。');
         }
 
         // Google側で認証が拒否された場合
         if ($request->filled('error')) {
             return redirect()
-                ->route('settings.index')
+                ->route('settings.availability.index')
                 ->with('error', 'Googleアカウントの連携がキャンセルされました。');
         }
 
@@ -41,7 +41,7 @@ final class CallbackAction
 
         if (! is_string($code) || $code === '') {
             return redirect()
-                ->route('settings.index')
+                ->route('settings.availability.index')
                 ->with('error', 'Googleから認証コードを取得できませんでした。');
         }
 
@@ -63,14 +63,14 @@ final class CallbackAction
                 ]);
 
                 return redirect()
-                    ->route('settings.index')
+                    ->route('settings.availability.index')
                     ->with('error', 'Googleアカウントの認証に失敗しました。');
             }
 
             // アクセストークンが取得できなかった場合
             if (! is_string($token['access_token'] ?? null)) {
                 return redirect()
-                    ->route('settings.index')
+                    ->route('settings.availability.index')
                     ->with('error', 'Googleから認証情報を取得できませんでした。');
             }
 
@@ -84,7 +84,7 @@ final class CallbackAction
             // メールアドレスが検証済みでない場合は連携を拒否
             if ($userInfo->getVerifiedEmail() !== true || ! is_string($userInfo->getEmail())) {
                 return redirect()
-                    ->route('settings.index')
+                    ->route('settings.availability.index')
                     ->with('error', 'Googleアカウントのメールアドレスを確認できませんでした。');
             }
 
@@ -102,7 +102,7 @@ final class CallbackAction
             );
 
             return redirect()
-                ->route('settings.index')
+                ->route('settings.availability.index')
                 ->with('success', 'Googleアカウントを連携しました。');
         } catch (\Throwable $e) {
             Log::error('Google OAuth callback failed.', [
@@ -110,7 +110,7 @@ final class CallbackAction
             ]);
 
             return redirect()
-                ->route('settings.index')
+                ->route('settings.availability.index')
                 ->with('error', 'Googleアカウントの認証に失敗しました。');
         }
     }
