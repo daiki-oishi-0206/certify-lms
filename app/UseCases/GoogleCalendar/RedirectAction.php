@@ -24,6 +24,9 @@ final class RedirectAction
         // Google Calendar APIの利用権限を設定
         $client->addScope(Calendar::CALENDAR);
 
+        // Googleアカウントのメールアドレス取得権限を設定
+        $client->addScope('https://www.googleapis.com/auth/userinfo.email');
+
         // リフレッシュトークンを取得するための設定
         $client->setAccessType('offline');
         $client->setPrompt('consent');
