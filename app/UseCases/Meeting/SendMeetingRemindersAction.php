@@ -78,8 +78,8 @@ class SendMeetingRemindersAction
                 $meetingUrl = route('meetings.show', $meeting);
 
                 $message = $isEve
-                    ? "明日、以下の予定の面談があります。\n面談日時：{$meetingDateTime}\n面談詳細：{$meetingUrl}"
-                    : "1時間後、以下の予定の面談があります。\n面談日時：{$meetingDateTime}\n面談詳細：{$meetingUrl}";
+                    ? "明日、以下の予定の面談があります。\n面談日時：{$meetingDateTime}"
+                    : "1時間後、以下の予定の面談があります。\n面談日時：{$meetingDateTime}";
 
                 try {
                     $recipient->notify(new BusinessNotification(
