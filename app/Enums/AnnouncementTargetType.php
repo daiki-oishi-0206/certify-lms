@@ -6,7 +6,7 @@ namespace App\Enums;
 
 enum AnnouncementTargetType: string
 {
-    case AllStudents = 'all';
+    case AllStudents = 'AllStudents';
     case Certification = 'certification';
     case User = 'user';
 
