@@ -39,21 +39,23 @@ class SendMeetingRemindersActionTest extends TestCase
 
         $this->assertSame(2, $count);
 
-        Notification::assertSentTo(
-            $student,
-            BusinessNotification::class,
-            fn(BusinessNotification $notification): bool =>
-            $notification->toDatabase($student)['type'] === NotificationType::MeetingReminder->value
-                && $notification->toDatabase($student)['title'] === '面談前日のお知らせ',
-        );
+        $meetingDateTime = '2026年12月19日 09:00';
+        $meetingUrl = route('meetings.show', $meeting);
+        $expectedMessage = "明日、以下の予定の面談があります。\n"
+            . "面談日時：{$meetingDateTime}\n"
+            . "面談詳細：{$meetingUrl}";
 
-        Notification::assertSentTo(
-            $coach,
-            BusinessNotification::class,
-            fn(BusinessNotification $notification): bool =>
-            $notification->toDatabase($coach)['type'] === NotificationType::MeetingReminder->value
-                && $notification->toDatabase($coach)['message'] === '明日、面談の予定があります。',
-        );
+        foreach ([$student, $coach] as $recipient) {
+            Notification::assertSentTo(
+                $recipient,
+                BusinessNotification::class,
+                fn(BusinessNotification $notification): bool =>
+                $notification->toDatabase($recipient)['type'] === NotificationType::MeetingReminder->value
+                    && $notification->toDatabase($recipient)['title'] === '【Certify LMS】前日リマインド'
+                    && $notification->toDatabase($recipient)['message'] === $expectedMessage
+                    && $notification->toDatabase($recipient)['action_url'] === $meetingUrl,
+            );
+        }
 
         $this->assertDatabaseCount('meeting_reminder_deliveries', 2);
 
@@ -73,31 +75,35 @@ class SendMeetingRemindersActionTest extends TestCase
         $student = User::factory()->student()->inProgress()->create();
         $coach = User::factory()->coach()->inProgress()->create();
 
-        Meeting::factory()
+        $meeting = Meeting::factory()
             ->reserved()
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addHour()->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-18 11:00:00'),
             ]);
 
         $count = app(SendMeetingRemindersAction::class)('one_hour_before');
 
         $this->assertSame(2, $count);
 
-        Notification::assertSentTo(
-            $student,
-            BusinessNotification::class,
-            fn(BusinessNotification $notification): bool =>
-            $notification->toDatabase($student)['type'] === NotificationType::MeetingReminder->value
-                && $notification->toDatabase($student)['title'] === '面談開始1時間前のお知らせ'
-                && $notification->toDatabase($student)['message'] === '1時間後に面談の予定があります。',
-        );
+        $meetingDateTime = '2026年12月18日 11:00';
+        $meetingUrl = route('meetings.show', $meeting);
+        $expectedMessage = "1時間後、以下の予定の面談があります。\n"
+            . "面談日時：{$meetingDateTime}\n"
+            . "面談詳細：{$meetingUrl}";
 
-        Notification::assertSentTo(
-            $coach,
-            BusinessNotification::class,
-        );
+        foreach ([$student, $coach] as $recipient) {
+            Notification::assertSentTo(
+                $recipient,
+                BusinessNotification::class,
+                fn(BusinessNotification $notification): bool =>
+                $notification->toDatabase($recipient)['type'] === NotificationType::MeetingReminder->value
+                    && $notification->toDatabase($recipient)['title'] === '【Certify LMS】1時間前リマインド'
+                    && $notification->toDatabase($recipient)['message'] === $expectedMessage
+                    && $notification->toDatabase($recipient)['action_url'] === $meetingUrl,
+            );
+        }
 
         $this->assertDatabaseCount('meeting_reminder_deliveries', 2);
     }
