@@ -11,5 +11,6 @@ enum NotificationType: string
     case CompletionApproved = 'completion_approved';
     case MeetingReserved = 'meeting_reserved';
     case MeetingCanceled = 'meeting_canceled';
+    case MeetingReminder = 'meeting_reminder';
     case AdminAnnouncement = 'admin_announcement';
 }
