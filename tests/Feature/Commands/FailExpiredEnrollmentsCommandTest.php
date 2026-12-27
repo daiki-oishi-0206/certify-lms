@@ -62,4 +62,23 @@ class FailExpiredEnrollmentsCommandTest extends TestCase
             'changed_reason' => '試験日超過による自動失敗',
         ]);
     }
+
+    public function test_all_expired_enrollments_are_failed_when_exceeding_chunk_size(): void
+    {
+        $enrollments = Enrollment::factory()
+            ->count(201)
+            ->learning()
+            ->create(['exam_date' => now()->subDay()->toDateString()]);
+
+        $this->artisan('enrollments:fail-expired')
+            ->assertExitCode(0)
+            ->expectsOutputToContain('Failed 201 expired enrollments.');
+
+        foreach ($enrollments as $enrollment) {
+            $this->assertSame(
+                EnrollmentStatus::Failed,
+                $enrollment->fresh()->status,
+            );
+        }
+    }
 }
