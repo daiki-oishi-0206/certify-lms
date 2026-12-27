@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 class NotificationTypeTest extends TestCase
 {
-    public function test_enum_lists_five_notification_types(): void
+    public function test_enum_lists_six_notification_types(): void
     {
         $values = array_map(
             fn(NotificationType $type) => $type->value,

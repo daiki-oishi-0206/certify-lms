@@ -81,4 +81,26 @@ class GraduateExpiredUsersCommandTest extends TestCase
 
         $this->assertSame(UserStatus::InProgress, $user->fresh()->status);
     }
+
+    public function test_all_expired_users_are_graduated_when_exceeding_chunk_size(): void
+    {
+        $plan = Plan::factory()->published()->create();
+
+        $users = User::factory()
+            ->count(201)
+            ->inProgress()
+            ->withPlan($plan)
+            ->create(['plan_expires_at' => now()->subDay()]);
+
+        $this->artisan('users:graduate-expired')
+            ->assertExitCode(0)
+            ->expectsOutputToContain('Graduated 201 expired users.');
+
+        foreach ($users as $user) {
+            $this->assertSame(
+                UserStatus::Graduated,
+                $user->fresh()->status,
+            );
+        }
+    }
 }
