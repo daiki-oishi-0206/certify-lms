@@ -42,8 +42,7 @@ class SendMeetingRemindersActionTest extends TestCase
         $meetingDateTime = '2026年12月19日 09:00';
         $meetingUrl = route('meetings.show', $meeting);
         $expectedMessage = "明日、以下の予定の面談があります。\n"
-            . "面談日時：{$meetingDateTime}\n"
-            . "面談詳細：{$meetingUrl}";
+            . "面談日時：{$meetingDateTime}";
 
         foreach ([$student, $coach] as $recipient) {
             Notification::assertSentTo(
@@ -90,8 +89,7 @@ class SendMeetingRemindersActionTest extends TestCase
         $meetingDateTime = '2026年12月18日 11:00';
         $meetingUrl = route('meetings.show', $meeting);
         $expectedMessage = "1時間後、以下の予定の面談があります。\n"
-            . "面談日時：{$meetingDateTime}\n"
-            . "面談詳細：{$meetingUrl}";
+            . "面談日時：{$meetingDateTime}";
 
         foreach ([$student, $coach] as $recipient) {
             Notification::assertSentTo(
