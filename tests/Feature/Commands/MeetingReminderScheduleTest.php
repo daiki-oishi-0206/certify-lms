@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 class MeetingReminderScheduleTest extends TestCase
 {
-    public function test_eve_reminder_is_scheduled_every_minute(): void
+    public function test_eve_reminder_is_scheduled_daily_at_18(): void
     {
         $events = app(Schedule::class)->events();
 
@@ -22,7 +22,7 @@ class MeetingReminderScheduleTest extends TestCase
         );
 
         $this->assertNotNull($event);
-        $this->assertSame('* * * * *', $event->expression);
+        $this->assertSame('0 18 * * *', $event->expression);
         $this->assertTrue($event->withoutOverlapping);
     }
 
