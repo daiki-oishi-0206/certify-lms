@@ -32,7 +32,23 @@ class GoogleCalendarController extends Controller
         CallbackAction $action,
         ConnectAction $connectAction,
     ): RedirectResponse {
-        return $action($request, $connectAction);
+        $result = $action($request, $connectAction);
+
+        $messages = [
+            'success' => ['success', 'Googleカレンダーを連携しました。'],
+            'state_error' => ['error', 'Googleカレンダーの認証に失敗しました。もう一度お試しください。'],
+            'canceled' => ['error', 'Googleカレンダーの連携がキャンセルされました。'],
+            'code_error' => ['error', 'Googleから認証コードを取得できませんでした。'],
+            'auth_error' => ['error', 'Googleカレンダーの認証に失敗しました。'],
+            'token_error' => ['error', 'Googleから認証情報を取得できませんでした。'],
+            'email_error' => ['error', 'Googleカレンダーのメールアドレスを確認できませんでした。'],
+        ];
+
+        [$type, $message] = $messages[$result];
+
+        return redirect()
+            ->route('settings.availability.index')
+            ->with($type, $message);
     }
 
     /**
@@ -42,6 +58,10 @@ class GoogleCalendarController extends Controller
         Request $request,
         DisconnectAction $action,
     ): RedirectResponse {
-        return $action($request->user());
+        $action($request->user());
+
+        return redirect()
+            ->route('settings.availability.index')
+            ->with('success', 'Googleカレンダーの連携を解除しました。');
     }
 }

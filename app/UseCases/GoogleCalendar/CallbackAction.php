@@ -6,7 +6,6 @@ namespace App\UseCases\GoogleCalendar;
 
 use Google\Client;
 use Google\Service\Oauth2;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -15,7 +14,7 @@ final class CallbackAction
     public function __invoke(
         Request $request,
         ConnectAction $connectAction,
-    ): RedirectResponse {
+    ): string {
         // Google認証画面から返されたstateを取得
         $state = $request->input('state');
 
@@ -24,25 +23,19 @@ final class CallbackAction
 
         // stateが一致しない場合は認証を拒否
         if (! is_string($state) || ! is_string($sessionState) || ! hash_equals($sessionState, $state)) {
-            return redirect()
-                ->route('settings.availability.index')
-                ->with('error', 'Googleアカウントの認証に失敗しました。もう一度お試しください。');
+            return 'state_error';
         }
 
         // Google側で認証が拒否された場合
         if ($request->filled('error')) {
-            return redirect()
-                ->route('settings.availability.index')
-                ->with('error', 'Googleアカウントの連携がキャンセルされました。');
+            return 'canceled';
         }
 
         // 認証コードを取得
         $code = $request->input('code');
 
         if (! is_string($code) || $code === '') {
-            return redirect()
-                ->route('settings.availability.index')
-                ->with('error', 'Googleから認証コードを取得できませんでした。');
+            return 'code_error';
         }
 
         // Google OAuthクライアントを生成
@@ -62,30 +55,24 @@ final class CallbackAction
                     'error' => $token['error'],
                 ]);
 
-                return redirect()
-                    ->route('settings.availability.index')
-                    ->with('error', 'Googleアカウントの認証に失敗しました。');
+                return 'auth_error';
             }
 
             // アクセストークンが取得できなかった場合
             if (! is_string($token['access_token'] ?? null)) {
-                return redirect()
-                    ->route('settings.availability.index')
-                    ->with('error', 'Googleから認証情報を取得できませんでした。');
+                return 'token_error';
             }
 
             // 取得したアクセストークンをクライアントに設定
             $client->setAccessToken($token);
 
-            // Googleアカウント情報を取得
+            // Googleカレンダー情報を取得
             $oauth2 = new Oauth2($client);
             $userInfo = $oauth2->userinfo->get();
 
             // メールアドレスが検証済みでない場合は連携を拒否
             if ($userInfo->getVerifiedEmail() !== true || ! is_string($userInfo->getEmail())) {
-                return redirect()
-                    ->route('settings.availability.index')
-                    ->with('error', 'Googleアカウントのメールアドレスを確認できませんでした。');
+                return 'email_error';
             }
 
             // Google連携情報を保存・更新
@@ -101,17 +88,13 @@ final class CallbackAction
                 ]
             );
 
-            return redirect()
-                ->route('settings.availability.index')
-                ->with('success', 'Googleアカウントを連携しました。');
+            return 'success';
         } catch (\Throwable $e) {
             Log::error('Google OAuth callback failed.', [
                 'message' => $e->getMessage(),
             ]);
 
-            return redirect()
-                ->route('settings.availability.index')
-                ->with('error', 'Googleアカウントの認証に失敗しました。');
+            return 'auth_error';
         }
     }
 }
