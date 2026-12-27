@@ -74,16 +74,21 @@ class SendMeetingRemindersAction
 
                 $isEve = $window === 'eve';
 
+                $meetingDateTime = $meeting->scheduled_at->format('Y年n月j日 H:i');
+                $meetingUrl = route('meetings.show', $meeting);
+
+                $message = $isEve
+                    ? "明日、以下の予定の面談があります。\n面談日時：{$meetingDateTime}\n面談詳細：{$meetingUrl}"
+                    : "1時間後、以下の予定の面談があります。\n面談日時：{$meetingDateTime}\n面談詳細：{$meetingUrl}";
+
                 try {
                     $recipient->notify(new BusinessNotification(
                         NotificationType::MeetingReminder,
                         $isEve
-                            ? '面談前日のお知らせ'
-                            : '面談開始1時間前のお知らせ',
-                        $isEve
-                            ? '明日、面談の予定があります。'
-                            : '1時間後に面談の予定があります。',
-                        route('meetings.show', $meeting),
+                            ? '【Certify LMS】前日リマインド'
+                            : '【Certify LMS】1時間前リマインド',
+                        $message,
+                        $meetingUrl,
                     ));
 
                     $count++;
