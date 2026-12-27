@@ -20,7 +20,7 @@ class SendMeetingRemindersActionTest extends TestCase
 
     public function test_sends_eve_reminder_to_student_and_coach(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-18 18:00:00'));
 
         Notification::fake();
 
@@ -32,7 +32,7 @@ class SendMeetingRemindersActionTest extends TestCase
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addDay()->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-19 09:00:00'),
             ]);
 
         $count = app(SendMeetingRemindersAction::class)('eve');
@@ -104,7 +104,7 @@ class SendMeetingRemindersActionTest extends TestCase
 
     public function test_skips_canceled_meetings(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-18 18:00:00'));
 
         Notification::fake();
 
@@ -116,7 +116,7 @@ class SendMeetingRemindersActionTest extends TestCase
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addDay()->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-19 09:00:00'),
             ]);
 
         $count = app(SendMeetingRemindersAction::class)('eve');
@@ -130,7 +130,7 @@ class SendMeetingRemindersActionTest extends TestCase
 
     public function test_skips_meetings_outside_the_window(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-18 18:00:00'));
 
         Notification::fake();
 
@@ -142,7 +142,7 @@ class SendMeetingRemindersActionTest extends TestCase
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addDays(2)->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-20 09:00:00'),
             ]);
 
         $count = app(SendMeetingRemindersAction::class)('eve');
@@ -156,7 +156,7 @@ class SendMeetingRemindersActionTest extends TestCase
 
     public function test_skips_withdrawn_student(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-18 18:00:00'));
 
         Notification::fake();
 
@@ -168,7 +168,7 @@ class SendMeetingRemindersActionTest extends TestCase
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addDay()->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-19 09:00:00'),
             ]);
 
         $count = app(SendMeetingRemindersAction::class)('eve');
@@ -183,7 +183,7 @@ class SendMeetingRemindersActionTest extends TestCase
 
     public function test_skips_withdrawn_coach(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-18 18:00:00'));
 
         Notification::fake();
 
@@ -195,7 +195,7 @@ class SendMeetingRemindersActionTest extends TestCase
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addDay()->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-19 09:00:00'),
             ]);
 
         $count = app(SendMeetingRemindersAction::class)('eve');
@@ -210,7 +210,7 @@ class SendMeetingRemindersActionTest extends TestCase
 
     public function test_does_not_send_duplicate_reminders(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-18 18:00:00'));
 
         Notification::fake();
 
@@ -222,7 +222,7 @@ class SendMeetingRemindersActionTest extends TestCase
             ->forStudent($student)
             ->forCoach($coach)
             ->create([
-                'scheduled_at' => now()->addDay()->startOfMinute(),
+                'scheduled_at' => Carbon::parse('2026-12-19 09:00:00'),
             ]);
 
         $action = app(SendMeetingRemindersAction::class);
