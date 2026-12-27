@@ -16,18 +16,27 @@ class SendMeetingRemindersAction
 {
     public function __invoke(string $window): int
     {
-        $targetAt = match ($window) {
-            'eve' => now()->addDay(),
-            'one_hour_before' => now()->addHour(),
-        };
-
-        $meetings = Meeting::query()
+        $meetingsQuery = Meeting::query()
             ->with(['student', 'coach'])
-            ->where('status', MeetingStatus::Reserved->value)
-            ->whereBetween('scheduled_at', [
+            ->where('status', MeetingStatus::Reserved->value);
+
+        if ($window === 'eve') {
+            $tomorrow = now()->addDay();
+
+            $meetingsQuery->whereBetween('scheduled_at', [
+                $tomorrow->copy()->startOfDay(),
+                $tomorrow->copy()->endOfDay(),
+            ]);
+        } else {
+            $targetAt = now()->addHour();
+
+            $meetingsQuery->whereBetween('scheduled_at', [
                 $targetAt->copy()->startOfMinute(),
                 $targetAt->copy()->endOfMinute(),
-            ])
+            ]);
+        }
+
+        $meetings = $meetingsQuery
             ->orderBy('id')
             ->get();
 
