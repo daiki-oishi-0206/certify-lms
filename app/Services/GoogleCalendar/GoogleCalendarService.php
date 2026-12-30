@@ -92,4 +92,21 @@ final class GoogleCalendarService
             $event,
         );
     }
+
+    /**
+     * Googleカレンダーから面談予定を削除する。
+     */
+    public function deleteEvent(
+        GoogleCredential $credential,
+        Client $client,
+        string $eventId,
+    ): void {
+        $calendar = new Calendar($client);
+
+        // GoogleイベントIDを指定して予定を削除
+        $calendar->events->delete(
+            $credential->calendar_id,
+            $eventId,
+        );
+    }
 }
