@@ -31,6 +31,7 @@ return new class extends Migration
             $table->foreignUlid('canceled_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->dateTime('canceled_at')->nullable();
             $table->string('meeting_url_snapshot', 500)->nullable();
+            $table->string('google_event_id')->nullable();
             $table->dateTime('completed_at')->nullable();
             $table->foreignUlid('meeting_quota_transaction_id')
                 ->nullable()
