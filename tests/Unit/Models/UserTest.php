@@ -10,6 +10,7 @@ use App\Enums\UserStatus;
 use App\Models\Certification;
 use App\Models\CertificationCoachAssignment;
 use App\Models\Enrollment;
+use App\Models\GoogleCredential;
 use App\Models\Invitation;
 use App\Models\Plan;
 use App\Models\User;
@@ -266,6 +267,32 @@ class UserTest extends TestCase
         $this->assertNotNull(
             User::withTrashed()->find($userId),
             'withTrashed で SoftDelete 済みの user を取得できるはず',
+        );
+    }
+
+    // Google Calendar連携情報のリレーション
+    public function test_google_credential_relation_returns_linked_credential(): void
+    {
+        // Arrange
+        $coach = User::factory()->coach()->create();
+
+        $credential = GoogleCredential::create([
+            'user_id' => $coach->id,
+            'google_account_email' => 'coach@example.com',
+            'calendar_id' => 'primary',
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'connected_at' => now(),
+        ]);
+
+        // Act
+        $relatedCredential = $coach->googleCredential;
+
+        // Assert
+        $this->assertNotNull($relatedCredential);
+        $this->assertTrue(
+            $relatedCredential->is($credential),
+            'googleCredentialは連携済みのGoogleCredentialを返すはず',
         );
     }
 }
