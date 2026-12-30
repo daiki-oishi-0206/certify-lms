@@ -293,6 +293,8 @@ class MeetingController extends Controller
     public function cancel(
         Meeting $meeting,
         RefundQuotaAction $refundAction,
+        GoogleCalendarService $googleCalendarService,
+        RefreshTokenAction $refreshTokenAction,
     ): RedirectResponse {
         $this->authorize('cancel', $meeting);
 
@@ -316,6 +318,41 @@ class MeetingController extends Controller
                 'canceled_at' => now(),
             ]);
         });
+
+        // Googleカレンダーの面談予定を削除
+        try {
+            // GoogleイベントIDが保存されている場合のみ削除
+            $eventId = $meeting->google_event_id;
+
+            if (is_string($eventId) && $eventId !== '') {
+                // コーチのGoogle連携情報を取得
+                $meeting->loadMissing('coach.googleCredential');
+
+                $credential = $meeting->coach?->googleCredential;
+
+                // Googleカレンダー連携済みの場合のみ削除
+                if ($credential !== null) {
+                    // アクセストークンの有効性を確認・必要に応じて更新
+                    if ($refreshTokenAction($credential, $googleCalendarService)) {
+                        // 更新後の認証情報を再取得
+                        $credential->refresh();
+
+                        // Google APIクライアントを生成
+                        $client = $googleCalendarService->createClient($credential);
+
+                        // Googleカレンダーから面談予定を削除
+                        $googleCalendarService->deleteEvent(
+                            $credential,
+                            $client,
+                            $eventId,
+                        );
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Google APIに失敗してもLMSのキャンセルは維持する
+            report($e);
+        }
 
         // キャンセルした人以外の面談相手へ通知
         $recipient = (string) $actor->id === (string) $meeting->student_id
