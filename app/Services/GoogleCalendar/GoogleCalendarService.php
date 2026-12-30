@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Calendar;
 use Google\Service\Calendar\Event;
+use App\Models\Meeting;
 
 final class GoogleCalendarService
 {
@@ -54,5 +55,41 @@ final class GoogleCalendarService
         );
 
         return $events->getItems() ?? [];
+    }
+
+    /**
+     * Googleカレンダーに面談予定を登録する。
+     */
+    public function createEvent(
+        GoogleCredential $credential,
+        Client $client,
+        Meeting $meeting,
+    ): Event {
+        $calendar = new Calendar($client);
+
+        $event = new Event();
+
+        $event->setSummary('面談：' . $meeting->topic);
+        $event->setDescription(implode("\n", [
+            'コーチ：' . $meeting->coach->name,
+            '受講生：' . $meeting->student->name,
+            '面談URL：' . ($meeting->meeting_url_snapshot ?? '未設定'),
+        ]));
+
+        $start = new \Google\Service\Calendar\EventDateTime();
+        $start->setDateTime($meeting->scheduled_at->toRfc3339String());
+
+        $end = new \Google\Service\Calendar\EventDateTime();
+        $end->setDateTime(
+            $meeting->scheduled_at->copy()->addMinutes(60)->toRfc3339String()
+        );
+
+        $event->setStart($start);
+        $event->setEnd($end);
+
+        return $calendar->events->insert(
+            $credential->calendar_id,
+            $event,
+        );
     }
 }
