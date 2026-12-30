@@ -9,7 +9,7 @@ use Google\Service\Oauth2;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
-final class CallbackAction
+class CallbackAction
 {
     public function __invoke(
         Request $request,
