@@ -39,7 +39,7 @@ class CallbackAction
         }
 
         // Google OAuthクライアントを生成
-        $client = new Client();
+        $client = $this->createClient();
 
         $client->setClientId(config('services.google.client_id'));
         $client->setClientSecret(config('services.google.client_secret'));
@@ -67,7 +67,7 @@ class CallbackAction
             $client->setAccessToken($token);
 
             // Googleカレンダー情報を取得
-            $oauth2 = new Oauth2($client);
+            $oauth2 = $this->createOauth2($client);
             $userInfo = $oauth2->userinfo->get();
 
             // メールアドレスが検証済みでない場合は連携を拒否
@@ -96,5 +96,21 @@ class CallbackAction
 
             return 'auth_error';
         }
+    }
+
+    /**
+     * Google OAuthクライアントを生成する。
+     */
+    protected function createClient(): Client
+    {
+        return new Client();
+    }
+
+    /**
+     * Googleユーザー情報取得用のOauth2を生成する。
+     */
+    protected function createOauth2(Client $client): Oauth2
+    {
+        return new Oauth2($client);
     }
 }
