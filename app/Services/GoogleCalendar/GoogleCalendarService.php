@@ -11,8 +11,17 @@ use Google\Service\Calendar;
 use Google\Service\Calendar\Event;
 use App\Models\Meeting;
 
-final class GoogleCalendarService
+class GoogleCalendarService
 {
+
+    /**
+     * Google Calendarサービスを生成する。
+     */
+    protected function createCalendar(Client $client): Calendar
+    {
+        return new Calendar($client);
+    }
+
     /**
      * Google Calendar API用のクライアントを生成する。
      */
@@ -41,7 +50,7 @@ final class GoogleCalendarService
         Carbon $start,
         Carbon $end,
     ): array {
-        $calendar = new Calendar($client);
+        $calendar = $this->createCalendar($client);
 
         // 指定期間内の予定を取得
         $events = $calendar->events->listEvents(
@@ -65,7 +74,7 @@ final class GoogleCalendarService
         Client $client,
         Meeting $meeting,
     ): Event {
-        $calendar = new Calendar($client);
+        $calendar = $this->createCalendar($client);
 
         $event = new Event();
 
@@ -101,7 +110,7 @@ final class GoogleCalendarService
         Client $client,
         string $eventId,
     ): void {
-        $calendar = new Calendar($client);
+        $calendar = $this->createCalendar($client);
 
         // GoogleイベントIDを指定して予定を削除
         $calendar->events->delete(
