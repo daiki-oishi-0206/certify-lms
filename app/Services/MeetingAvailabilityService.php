@@ -11,6 +11,10 @@ use App\Models\CoachAvailability;
 use App\Models\Meeting;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use App\Services\GoogleCalendar\GoogleCalendarService;
+use App\UseCases\GoogleCalendar\RefreshTokenAction;
+use Google\Service\Calendar\Event;
+use Throwable;
 
 /**
  * 担当コーチ集合の面談可能時間枠を 60 分単位で展開し、空きスロットを集計する Service。
@@ -21,6 +25,11 @@ use Illuminate\Support\Collection;
  */
 final class MeetingAvailabilityService
 {
+    public function __construct(
+        private readonly GoogleCalendarService $googleCalendarService,
+        private readonly RefreshTokenAction $refreshTokenAction,
+    ) {}
+
     /**
      * 指定 Certification の担当コーチ集合について、指定日 1 日分の 60 分単位空きスロットを返す。
      *
@@ -40,6 +49,46 @@ final class MeetingAvailabilityService
         }
 
         $coachIds = $coaches->pluck('id')->all();
+        // コーチのGoogle連携情報を取得
+        $coaches->load('googleCredential');
+
+        // Googleカレンダーの予定をコーチごとに取得
+        $googleEventsByCoach = [];
+
+        foreach ($coaches as $coach) {
+            $credential = $coach->googleCredential;
+
+            // 未連携の場合は従来どおり
+            if (! $credential) {
+                continue;
+            }
+
+            try {
+                // アクセストークンを確認・更新
+                if (! ($this->refreshTokenAction)(
+                    $credential,
+                    $this->googleCalendarService,
+                )) {
+                    continue;
+                }
+
+                $credential->refresh();
+
+                $client = $this->googleCalendarService->createClient($credential);
+
+                // 指定日のGoogle予定を取得
+                $googleEventsByCoach[$coach->id] =
+                    $this->googleCalendarService->listEvents(
+                        $credential,
+                        $client,
+                        $dayStart,
+                        $dayStart->copy()->addDay(),
+                    );
+            } catch (Throwable $e) {
+                // API失敗時は従来の空き枠判定を維持
+                report($e);
+            }
+        }
 
         $availabilities = CoachAvailability::query()
             ->whereIn('coach_id', $coachIds)
@@ -70,9 +119,21 @@ final class MeetingAvailabilityService
                 $coachId = $availability->coach_id;
                 $booked = $bookedByCoach[$coachId] ?? [];
 
-                if (! in_array($slotKey, $booked, true)) {
-                    $slotCounts[$slotKey] = ($slotCounts[$slotKey] ?? 0) + 1;
+                // 既存予約がある場合は除外
+                if (in_array($slotKey, $booked, true)) {
+                    $slot->addHour();
+                    continue;
                 }
+
+                // Google予定と重複する場合は除外
+                $googleEvents = $googleEventsByCoach[$coachId] ?? [];
+
+                if ($this->hasOverlappingEvent($googleEvents, $slot, $slot->copy()->addHour())) {
+                    $slot->addHour();
+                    continue;
+                }
+
+                $slotCounts[$slotKey] = ($slotCounts[$slotKey] ?? 0) + 1;
 
                 $slot->addHour();
             }
@@ -89,6 +150,52 @@ final class MeetingAvailabilityService
                 'available_coach_count' => $count,
             ];
         })->values();
+    }
+
+    /**
+     * Google予定と面談枠が重複しているか判定する。
+     *
+     * @param array<int, Event> $events
+     */
+    private function hasOverlappingEvent(
+        array $events,
+        Carbon $slotStart,
+        Carbon $slotEnd,
+    ): bool {
+        foreach ($events as $event) {
+            if (
+                $event->getStatus() === 'cancelled'
+                || $event->getTransparency() === 'transparent'
+            ) {
+                continue;
+            }
+
+            $eventStart = $event->getStart();
+            $eventEnd = $event->getEnd();
+
+            if (! $eventStart || ! $eventEnd) {
+                continue;
+            }
+
+            $startValue = $eventStart->getDateTime()
+                ?? $eventStart->getDate();
+
+            $endValue = $eventEnd->getDateTime()
+                ?? $eventEnd->getDate();
+
+            if (! $startValue || ! $endValue) {
+                continue;
+            }
+
+            $start = Carbon::parse($startValue);
+            $end = Carbon::parse($endValue);
+
+            if ($start->lt($slotEnd) && $end->gt($slotStart)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

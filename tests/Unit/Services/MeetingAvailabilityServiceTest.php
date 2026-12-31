@@ -7,13 +7,20 @@ namespace Tests\Unit\Services;
 use App\Exceptions\Mentoring\MeetingOutOfAvailabilityException;
 use App\Models\Certification;
 use App\Models\CoachAvailability;
+use App\Models\GoogleCredential;
 use App\Models\Meeting;
 use App\Models\User;
+use App\Services\GoogleCalendar\GoogleCalendarService;
 use App\Services\MeetingAvailabilityService;
+use App\UseCases\GoogleCalendar\RefreshTokenAction;
 use Carbon\Carbon;
+use Google\Client;
+use Google\Service\Calendar\Event;
+use Google\Service\Calendar\EventDateTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
+use Mockery;
 
 class MeetingAvailabilityServiceTest extends TestCase
 {
@@ -121,5 +128,177 @@ class MeetingAvailabilityServiceTest extends TestCase
         // 例外が起きないことを確認
         app(MeetingAvailabilityService::class)->validateSlot($certification, Carbon::parse('2026-06-01 09:00:00'));
         $this->addToAssertionCount(1);
+    }
+
+    // No.7 Google予定と重複する枠の除外
+    public function test_excludes_slots_overlapping_google_calendar_events(): void
+    {
+        // Arrange
+        $certification = Certification::factory()->published()->create();
+        $coach = User::factory()->coach()->create();
+        $this->attachCoach($certification, $coach);
+
+        $date = Carbon::parse('2026-06-01');
+
+        CoachAvailability::factory()
+            ->forCoach($coach)
+            ->onDay(1)
+            ->timeRange('09:00:00', '12:00:00')
+            ->create();
+
+        // Googleカレンダーに10:00〜11:00の予定を作成
+        $event = new Event();
+        $event->setStart(
+            new EventDateTime(['dateTime' => '2026-06-01T10:00:00+09:00'])
+        );
+        $event->setEnd(
+            new EventDateTime(['dateTime' => '2026-06-01T11:00:00+09:00'])
+        );
+
+        $coach->googleCredential()->create([
+            'google_account_email' => 'coach@example.com',
+            'calendar_id' => 'primary',
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'expires_at' => now()->addHour(),
+            'connected_at' => now(),
+        ]);
+
+        $service = $this->createServiceWithGoogleEvents([$event]);
+
+        // Act
+        $slots = $this->createAvailabilityService($service)
+            ->slotsForCertification($certification, $date);
+
+        // Assert
+        $times = $slots->map(
+            fn(array $slot) => $slot['slot_start']->format('H:i')
+        )->all();
+
+        $this->assertSame(['09:00', '11:00'], $times);
+    }
+
+    // No.8 Google未連携時の空き枠表示
+    public function test_keeps_available_slots_when_coach_is_not_connected_to_google(): void
+    {
+        // Arrange
+        $certification = Certification::factory()->published()->create();
+        $coach = User::factory()->coach()->create();
+        $this->attachCoach($certification, $coach);
+
+        $date = Carbon::parse('2026-06-01');
+
+        CoachAvailability::factory()
+            ->forCoach($coach)
+            ->onDay(1)
+            ->timeRange('09:00:00', '11:00:00')
+            ->create();
+
+        $service = $this->createServiceWithGoogleEvents([]);
+
+        // Act
+        $slots = $this->createAvailabilityService($service)
+            ->slotsForCertification($certification, $date);
+
+        // Assert
+        $this->assertCount(2, $slots);
+
+        $times = $slots->map(
+            fn(array $slot) => $slot['slot_start']->format('H:i')
+        )->all();
+
+        $this->assertSame(['09:00', '10:00'], $times);
+    }
+
+    // No.9 Google API失敗時の空き枠表示
+    public function test_keeps_available_slots_when_google_calendar_api_fails(): void
+    {
+        // Arrange
+        $certification = Certification::factory()->published()->create();
+        $coach = User::factory()->coach()->create();
+        $this->attachCoach($certification, $coach);
+
+        $date = Carbon::parse('2026-06-01');
+
+        CoachAvailability::factory()
+            ->forCoach($coach)
+            ->onDay(1)
+            ->timeRange('09:00:00', '11:00:00')
+            ->create();
+
+        $coach->googleCredential()->create([
+            'google_account_email' => 'coach@example.com',
+            'calendar_id' => 'primary',
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'expires_at' => now()->addHour(),
+            'connected_at' => now(),
+        ]);
+
+        $service = $this->createServiceWithGoogleEvents(
+            [],
+            shouldThrow: true,
+        );
+
+        // Act
+        $slots = $this->createAvailabilityService($service)
+            ->slotsForCertification($certification, $date);
+
+        // Assert
+        $this->assertCount(2, $slots);
+
+        $times = $slots->map(
+            fn(array $slot) => $slot['slot_start']->format('H:i')
+        )->all();
+
+        $this->assertSame(['09:00', '10:00'], $times);
+    }
+
+    /**
+     * Google Calendarサービスのテスト用インスタンスを生成する。
+     */
+    private function createServiceWithGoogleEvents(
+        array $events,
+        bool $shouldThrow = false,
+    ): GoogleCalendarService {
+        $client = Mockery::mock(Client::class);
+
+        return new class($client, $events, $shouldThrow) extends GoogleCalendarService {
+            public function __construct(
+                private Client $client,
+                private array $events,
+                private bool $shouldThrow,
+            ) {}
+
+            public function createClient(GoogleCredential $credential): Client
+            {
+                return $this->client;
+            }
+
+            public function listEvents(
+                GoogleCredential $credential,
+                Client $client,
+                Carbon $start,
+                Carbon $end,
+            ): array {
+                if ($this->shouldThrow) {
+                    throw new \RuntimeException('Google Calendar API error');
+                }
+
+                return $this->events;
+            }
+        };
+    }
+
+    /**
+     * テスト用MeetingAvailabilityServiceを生成する。
+     */
+    private function createAvailabilityService(
+        GoogleCalendarService $googleCalendarService,
+    ): MeetingAvailabilityService {
+        return new MeetingAvailabilityService(
+            $googleCalendarService,
+            app(RefreshTokenAction::class),
+        );
     }
 }

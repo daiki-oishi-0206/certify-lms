@@ -26,8 +26,10 @@ use App\Models\User;
 use App\Services\CoachMeetingLoadService;
 use App\Services\MeetingAvailabilityService;
 use App\Services\MeetingQuotaService;
+use App\Services\GoogleCalendar\GoogleCalendarService;
 use App\UseCases\MeetingQuota\ConsumeQuotaAction;
 use App\UseCases\MeetingQuota\RefundQuotaAction;
+use App\UseCases\GoogleCalendar\RefreshTokenAction;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +37,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * 1on1 面談予約 (Meeting) の HTTP エントリポイント。
@@ -170,6 +173,8 @@ class MeetingController extends Controller
         CoachMeetingLoadService $coachLoadService,
         MeetingQuotaService $quotaService,
         ConsumeQuotaAction $consumeAction,
+        GoogleCalendarService $googleCalendarService,
+        RefreshTokenAction $refreshTokenAction,
     ): RedirectResponse {
         $scheduledAt = Carbon::parse($request->validated('scheduled_at'));
         $topic = $request->validated('topic');
@@ -219,6 +224,48 @@ class MeetingController extends Controller
             return $meeting->fresh();
         });
 
+        // Googleカレンダーへの面談予定登録
+        try {
+            // コーチのGoogle連携情報と面談相手を取得
+            $meeting->loadMissing([
+                'coach.googleCredential',
+                'student',
+            ]);
+
+            $credential = $meeting->coach?->googleCredential;
+
+            // Googleカレンダー連携済みの場合のみ登録
+            if ($credential !== null) {
+                // アクセストークンの有効性を確認・必要に応じて更新
+                if ($refreshTokenAction($credential, $googleCalendarService)) {
+                    // 更新後の認証情報を再取得
+                    $credential->refresh();
+
+                    // Google APIクライアントを生成
+                    $client = $googleCalendarService->createClient($credential);
+
+                    // Googleカレンダーに面談予定を登録
+                    $event = $googleCalendarService->createEvent(
+                        $credential,
+                        $client,
+                        $meeting,
+                    );
+
+                    // 登録されたイベントIDを面談レコードに保存
+                    $eventId = $event->getId();
+
+                    if (is_string($eventId) && $eventId !== '') {
+                        $meeting->update([
+                            'google_event_id' => $eventId,
+                        ]);
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Google APIに失敗してもLMSの予約は維持する
+            report($e);
+        }
+
         // 予約確定後、担当コーチへ通知
         $coach = $meeting->coach;
 
@@ -246,6 +293,8 @@ class MeetingController extends Controller
     public function cancel(
         Meeting $meeting,
         RefundQuotaAction $refundAction,
+        GoogleCalendarService $googleCalendarService,
+        RefreshTokenAction $refreshTokenAction,
     ): RedirectResponse {
         $this->authorize('cancel', $meeting);
 
@@ -269,6 +318,41 @@ class MeetingController extends Controller
                 'canceled_at' => now(),
             ]);
         });
+
+        // Googleカレンダーの面談予定を削除
+        try {
+            // GoogleイベントIDが保存されている場合のみ削除
+            $eventId = $meeting->google_event_id;
+
+            if (is_string($eventId) && $eventId !== '') {
+                // コーチのGoogle連携情報を取得
+                $meeting->loadMissing('coach.googleCredential');
+
+                $credential = $meeting->coach?->googleCredential;
+
+                // Googleカレンダー連携済みの場合のみ削除
+                if ($credential !== null) {
+                    // アクセストークンの有効性を確認・必要に応じて更新
+                    if ($refreshTokenAction($credential, $googleCalendarService)) {
+                        // 更新後の認証情報を再取得
+                        $credential->refresh();
+
+                        // Google APIクライアントを生成
+                        $client = $googleCalendarService->createClient($credential);
+
+                        // Googleカレンダーから面談予定を削除
+                        $googleCalendarService->deleteEvent(
+                            $credential,
+                            $client,
+                            $eventId,
+                        );
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Google APIに失敗してもLMSのキャンセルは維持する
+            report($e);
+        }
 
         // キャンセルした人以外の面談相手へ通知
         $recipient = (string) $actor->id === (string) $meeting->student_id

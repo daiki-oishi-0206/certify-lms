@@ -118,4 +118,22 @@ class MeetingTest extends TestCase
         // Assert
         $this->assertInstanceOf(Carbon::class, $fresh->scheduled_at);
     }
+
+
+    // Google CalendarイベントIDの保存・取得
+    public function test_google_event_id_can_be_saved_and_retrieved(): void
+    {
+        // Arrange
+        $eventId = 'google-calendar-event-123';
+
+        // Act
+        $meeting = Meeting::factory()->reserved()->create([
+            'google_event_id' => $eventId,
+        ]);
+
+        $fresh = $meeting->fresh();
+
+        // Assert
+        $this->assertSame($eventId, $fresh->google_event_id);
+    }
 }

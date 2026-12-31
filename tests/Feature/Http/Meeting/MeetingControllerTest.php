@@ -12,9 +12,14 @@ use App\Notifications\BusinessNotification;
 use App\Models\Certification;
 use App\Models\CoachAvailability;
 use App\Models\Enrollment;
+use App\Models\GoogleCredential;
 use App\Models\Meeting;
 use App\Models\User;
+use App\Services\GoogleCalendar\GoogleCalendarService;
 use Carbon\Carbon;
+use Mockery;
+use Google\Client;
+use Google\Service\Calendar\Event;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Notification;
@@ -31,6 +36,22 @@ class MeetingControllerTest extends TestCase
             'assigned_by_user_id' => $admin->id,
             'assigned_at' => now(),
             'unassigned_at' => null,
+        ]);
+    }
+
+    /**
+     * Google連携情報を作成する。
+     */
+    private function createGoogleCredential(User $coach): GoogleCredential
+    {
+        return GoogleCredential::create([
+            'user_id' => $coach->id,
+            'google_account_email' => 'coach@example.com',
+            'calendar_id' => 'primary',
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+            'expires_at' => now()->addHour(),
+            'connected_at' => now(),
         ]);
     }
 
@@ -410,5 +431,139 @@ class MeetingControllerTest extends TestCase
         $this->actingAs($student)->post(route('meetings.cancel', $meeting));
 
         Notification::assertNotSentTo($coach, BusinessNotification::class);
+    }
+
+    // Google Calendar No.1 予約時にGoogle予定を登録
+    public function test_store_creates_google_calendar_event(): void
+    {
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 3]);
+        $admin = User::factory()->admin()->create();
+        $coach = User::factory()->coach()->inProgress()->create();
+        $certification = Certification::factory()->published()->create();
+
+        $this->attachCoach($certification, $coach, $admin);
+        CoachAvailability::factory()->forCoach($coach)->onDay(1)->timeRange('09:00:00', '18:00:00')->create();
+
+        $enrollment = Enrollment::factory()->for($student, 'user')->for($certification)->learning()->create();
+        $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0);
+
+        $this->createGoogleCredential($coach);
+
+        $event = new Event();
+        $event->setId('google-event-123');
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class)->makePartial();
+        $googleCalendarService->shouldReceive('createClient')
+            ->twice()
+            ->andReturn(Mockery::mock(Client::class));
+        $googleCalendarService->shouldReceive('createEvent')
+            ->once()
+            ->andReturn($event);
+
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
+
+        $this->actingAs($student)->post(route('meetings.store', $enrollment), [
+            'scheduled_at' => $scheduledAt->format('Y-m-d\TH:i:s'),
+            'topic' => '相談したい',
+        ]);
+
+        $this->assertDatabaseHas('meetings', [
+            'student_id' => $student->id,
+            'coach_id' => $coach->id,
+            'google_event_id' => 'google-event-123',
+        ]);
+    }
+
+    // Google Calendar No.2 Google予定登録失敗時も予約成立
+    public function test_store_keeps_meeting_when_google_calendar_event_creation_fails(): void
+    {
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 3]);
+        $admin = User::factory()->admin()->create();
+        $coach = User::factory()->coach()->inProgress()->create();
+        $certification = Certification::factory()->published()->create();
+
+        $this->attachCoach($certification, $coach, $admin);
+        CoachAvailability::factory()->forCoach($coach)->onDay(1)->timeRange('09:00:00', '18:00:00')->create();
+
+        $enrollment = Enrollment::factory()->for($student, 'user')->for($certification)->learning()->create();
+        $scheduledAt = now()->startOfDay()->next(Carbon::MONDAY)->setTime(10, 0);
+
+        $this->createGoogleCredential($coach);
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class)->makePartial();
+        $googleCalendarService->shouldReceive('createClient')
+            ->twice()
+            ->andReturn(Mockery::mock(Client::class));
+        $googleCalendarService->shouldReceive('createEvent')
+            ->once()
+            ->andThrow(new \RuntimeException('Google API error'));
+
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
+
+        $this->actingAs($student)->post(route('meetings.store', $enrollment), [
+            'scheduled_at' => $scheduledAt->format('Y-m-d\TH:i:s'),
+            'topic' => '相談したい',
+        ]);
+
+        $this->assertDatabaseHas('meetings', [
+            'student_id' => $student->id,
+            'coach_id' => $coach->id,
+            'status' => MeetingStatus::Reserved->value,
+            'google_event_id' => null,
+        ]);
+    }
+
+    // Google Calendar No.3 キャンセル時にGoogle予定を削除
+    public function test_cancel_deletes_google_calendar_event(): void
+    {
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 5]);
+        $coach = User::factory()->coach()->create();
+        $meeting = Meeting::factory()->reserved()->forCoach($coach)->forStudent($student)->create([
+            'scheduled_at' => now()->addDays(3)->startOfHour(),
+            'google_event_id' => 'google-event-123',
+        ]);
+
+        $this->createGoogleCredential($coach);
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class)->makePartial();
+        $googleCalendarService->shouldReceive('createClient')
+            ->once()
+            ->andReturn(Mockery::mock(Client::class));
+        $googleCalendarService->shouldReceive('deleteEvent')
+            ->once()
+            ->withArgs(fn($credential, $client, $eventId) => $eventId === 'google-event-123');
+
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
+
+        $this->actingAs($student)->post(route('meetings.cancel', $meeting));
+
+        $this->assertSame(MeetingStatus::Canceled, $meeting->fresh()->status);
+    }
+
+    // Google Calendar No.4 Google予定削除失敗時もキャンセル成立
+    public function test_cancel_keeps_canceled_status_when_google_calendar_event_deletion_fails(): void
+    {
+        $student = User::factory()->student()->inProgress()->create(['max_meetings' => 5]);
+        $coach = User::factory()->coach()->create();
+        $meeting = Meeting::factory()->reserved()->forCoach($coach)->forStudent($student)->create([
+            'scheduled_at' => now()->addDays(3)->startOfHour(),
+            'google_event_id' => 'google-event-123',
+        ]);
+
+        $this->createGoogleCredential($coach);
+
+        $googleCalendarService = Mockery::mock(GoogleCalendarService::class)->makePartial();
+        $googleCalendarService->shouldReceive('createClient')
+            ->once()
+            ->andReturn(Mockery::mock(Client::class));
+        $googleCalendarService->shouldReceive('deleteEvent')
+            ->once()
+            ->andThrow(new \RuntimeException('Google API error'));
+
+        $this->instance(GoogleCalendarService::class, $googleCalendarService);
+
+        $this->actingAs($student)->post(route('meetings.cancel', $meeting));
+
+        $this->assertSame(MeetingStatus::Canceled, $meeting->fresh()->status);
     }
 }
