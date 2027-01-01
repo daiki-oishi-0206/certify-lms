@@ -138,11 +138,64 @@ sail bin pint --test     # 整形漏れの確認（CI 相当のチェック）
 
 ## Google Calendar連携
 
-Google Calendar連携では、OAuth認証によって取得したアクセストークン・リフレッシュトークンなどの認証情報をデータベースに保存します。
+Google Calendar連携を利用するには、事前にGoogle Cloud ConsoleでOAuth認証の設定が必要です。
 
-本プロジェクトでは認証情報の暗号化保存は実装対象外としています。
+### 1. Google Cloud Consoleの設定
 
-**本番環境で運用する場合は、Googleの認証情報を暗号化して保存することを推奨します。**
+1. Google Cloud Consoleでプロジェクトを作成する。
+2. Google Calendar APIを有効化する。
+3. OAuth同意画面を設定する。
+4. OAuthクライアントIDを作成する。
+5. 承認済みのリダイレクトURIに、アプリケーションのコールバックURLを登録する。
+
+### 2. 環境変数の設定
+
+`.env.example` に以下を追加する。
+
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=
+```
+
+次に、`.env` にも同じ環境変数を追加し、Google Cloud Consoleで取得した値を設定する。
+
+```env
+GOOGLE_CLIENT_ID=取得したクライアントID
+GOOGLE_CLIENT_SECRET=取得したクライアントシークレット
+GOOGLE_REDIRECT_URI=アプリケーションのコールバックURL
+```
+
+### 3. services.phpの設定
+
+`config/services.php` の `google` に以下を追加する。
+
+```php
+'google' => [
+    'client_id' => env('GOOGLE_CLIENT_ID'),
+    'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    'redirect' => env('GOOGLE_REDIRECT_URI'),
+],
+```
+
+### 4. 設定の反映
+
+以下のコマンドを実行する。
+
+```bash
+./vendor/bin/sail artisan config:clear
+```
+
+### 5. Google Calendarとの連携
+
+アプリケーションにログイン後、Google Calendar連携画面からGoogleアカウントとの連携を行う。
+
+### 注意事項
+
+- `.env.example` には環境変数名のみを記載し、値は空欄にする。
+- `.env` には各自がGoogle Cloud Consoleで取得した認証情報を設定する。
+- `.env` は機密情報を含むため、Gitにコミットしない。
+- `config/services.php` の設定は、既存の `google` 設定がない場合に追加する。
 
 ## 環境変数
 
