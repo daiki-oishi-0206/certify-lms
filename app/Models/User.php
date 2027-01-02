@@ -319,4 +319,12 @@ class User extends Authenticatable
     {
         return $this->hasOne(GoogleCredential::class);
     }
+
+    /**
+     * @return HasMany<AiChatConversation, $this>
+     */
+    public function aiChatConversations(): HasMany
+    {
+        return $this->hasMany(AiChatConversation::class);
+    }
 }
